@@ -6,7 +6,7 @@ import logging
 import re
 from copy import deepcopy
 from pathlib import Path
-from typing import Any
+from typing import Any, Literal
 
 import numpy as np
 import numpy.typing as npt
@@ -222,6 +222,23 @@ class MoleculeData(TopoStatsBaseModel):
         return np.cumsum(self.distances_between_points_nm)
 
 
+@dataclass
+class GrainQAResult:
+    """
+    Dataclass for storing the results of grain QA.
+
+    Attributes
+    ----------
+    status : Literal["pass", "fail", "not_run"]
+        The status of the grain QA.
+    reason : str
+        The reason for the grain QA result.
+    """
+
+    status: Literal["pass", "fail", "not_run"] = "not_run"
+    reason: str = ""
+
+
 class GrainCrop:
     """
     Class for storing the crops of grains.
@@ -350,6 +367,7 @@ class GrainCrop:
         self.ordered_trace: OrderedTrace | None = ordered_trace
         self.threshold_method: str | None = threshold_method
         self.molecules = {} if molecules is None else molecules
+        self.grain_qa_result: GrainQAResult = GrainQAResult()
 
     def __eq__(self, other: object) -> bool:
         """

@@ -3,7 +3,6 @@
 import logging
 from copy import deepcopy
 from datetime import datetime, timezone
-from enum import unique
 from pathlib import Path
 
 import numpy as np
@@ -970,6 +969,61 @@ def run_curvature_stats(
     return
 
 
+def run_grain_qa( # noqa: C901
+    topostats_object: TopoStats,
+    grain_qa_config: dict,
+) -> None:
+    """
+    Run QA checks on grains and flag good or bad.
+
+    Parameters
+    ----------
+    topostats_object : TopoStats
+        TopoStats object for processing, should have had grain detection performed first.
+    grain_qa_config : dict
+        Dictionary configuration for running the QA stage.
+    """
+    qa_method: str = grain_qa_config["qa_method"]
+    minimum = grain_qa_config["min"]
+    maximum = grain_qa_config["max"]
+    assert isinstance(qa_method, str)
+    if grain_qa_config["run"]:
+        LOGGER.info(f"[{topostats_object.filename}] : *** Grain QA ***")
+        for _grain_number, grain_crop in topostats_object.require_grain_crops().items():
+            if qa_method == "total_contour_length":
+                total_contour_length = None
+                for class_index, class_stats in grain_crop.stats.items():
+                    for molecule_index, _ in class_stats.items():
+                        if grain_crop.stats[class_index][molecule_index].get("total_contour_length") is not None:
+                            total_contour_length = grain_crop.stats[class_index][molecule_index]["total_contour_length"]
+                            break
+                if total_contour_length is not None:
+                    failed = False
+                    if minimum is not None:
+                        if total_contour_length < minimum:
+                            grain_crop.grain_qa_result.status = "fail"
+                            grain_crop.grain_qa_result.reason = grain_crop.grain_qa_result.reason + (
+                                f"| total contour length {total_contour_length} < minimum {minimum}"
+                                f"total contour length {total_contour_length} > maximum {maximum}"
+                            )
+                            failed = True
+                    if maximum is not None:
+                        if total_contour_length > maximum:
+                            grain_crop.grain_qa_result.status = "fail"
+                            grain_crop.grain_qa_result.reason = grain_crop.grain_qa_result.reason + (
+                                f"| total contour length {total_contour_length} > maximum {maximum}"
+                            )
+                            failed = True
+                    if not failed:
+                        grain_crop.grain_qa_result.status = "pass"
+                        grain_crop.grain_qa_result.reason = "total contour length within bounds"
+                else:
+                    grain_crop.grain_qa_result.status = "fail"
+                    grain_crop.grain_qa_result.reason = "total contour length not found"
+            else:
+                raise ValueError(f"Unknown QA method: {qa_method}")
+
+
 def temp_construct_molecules(
     topostats_object: TopoStats,
 ) -> None:
@@ -1100,6 +1154,7 @@ def process_scan(  # noqa: C901
     splining_config: dict,
     curvature_config: dict,
     defects_config: dict,
+    grain_qa_config: dict,
     plotting_config: dict,
     output_dir: str | Path = "output",
 ) -> tuple[str, pd.DataFrame, TopoStats, pd.DataFrame, pd.DataFrame, pd.DataFrame, pd.DataFrame, pd.DataFrame]:
@@ -1131,6 +1186,8 @@ def process_scan(  # noqa: C901
         Dictionary of configuration options for running the curvature stats stage.
     defects_config : dict
         Dictionary of configuration options for running the defect finding stage.
+    grain_qa_config : dict
+        Dictionary of configuration options for running QA on grains.
     plotting_config : dict
         Dictionary of configuration options for plotting figures.
     output_dir : str | Path
@@ -1251,6 +1308,11 @@ def process_scan(  # noqa: C901
             defects_config=defects_config,
         )
 
+        run_grain_qa(
+            topostats_object=topostats_object,
+            grain_qa_config=grain_qa_config,
+        )
+
     else:
         LOGGER.warning(f"[{topostats_object.filename}] : No grains found, skipping grainstats and tracing stages.")
 
@@ -1271,14 +1333,7 @@ def process_scan(  # noqa: C901
         # Saving to a dictionary which we then flatten
         for grain_number, grain_crop in topostats_object.grain_crops.items():
             if grain_crop.disordered_trace is not None:
-                dis_trace = grain_crop.disordered_trace
-                disordered_tracing_stats[grain_number] = dis_trace.stats
-                disordered_traces[grain_number] = {
-                    "grain_endpoints": dis_trace.grain_endpoints,
-                    "grain_junctions": dis_trace.grain_junctions,
-                    "total_branch_length": dis_trace.total_branch_length,
-                    "grain_width_mean": dis_trace.grain_width_mean,
-                }
+                disordered_tracing_stats[grain_number] = grain_crop.disordered_trace.stats
             if grain_crop.ordered_trace is not None and grain_crop.ordered_trace.molecule_data is not None:
                 molecule_stats[grain_number] = grain_crop.ordered_trace.collate_molecule_statistics()
         # Molecule Statistics - convert nested dictionary to DataFrame
