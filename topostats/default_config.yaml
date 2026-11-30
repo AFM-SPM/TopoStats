@@ -184,5 +184,5 @@ grain_zoom_ins:
   linewidth: 1.0
   title: null # Leave null for the default title.
 summary_stats:
-  run: true # Whether to make summary plots for output data
+  run: false # Whether to make summary plots for output data
   config: null
