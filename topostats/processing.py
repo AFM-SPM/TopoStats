@@ -969,7 +969,7 @@ def run_curvature_stats(
     return
 
 
-def run_grain_qa( # noqa: C901
+def run_grain_qa(  # noqa: C901
     topostats_object: TopoStats,
     grain_qa_config: dict,
 ) -> None:

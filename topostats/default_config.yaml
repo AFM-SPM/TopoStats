@@ -128,7 +128,7 @@ curvature:
   curvature_turn_minimum_delay_nm: 20.0 # The minimum distance in nm before re-assessing if in a turn or not.
   curvature_turn_threshold_iqr_multiplier: 1.5 # The multiplier for the IQR for determining if in a turn or not.
   turn_in_distance_window_length_nm: 10
-  turn_in_distance_end_sampling_points: 3 
+  turn_in_distance_end_sampling_points: 3
 defects:
   run: false
   height_defect_method: "percentage_of_median"
