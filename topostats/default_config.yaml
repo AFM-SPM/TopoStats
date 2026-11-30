@@ -175,6 +175,14 @@ plotting:
   mask_cmap: blue_purple_green # Options : blu, jet_r and any in matplotlib
   histogram_log_axis: false # Options : true, false
   number_grains: true # Add grain numbers next to each grain mask in images with mask overlays. Options : true, false
+grain_zoom_ins:
+  run: true
+  linemode: "curvature" # Options : "smoothed_trace", "curvature", "none"
+  curvature_norm_bounds: [-0.1, 0.1]
+  turn_in_distance_norm_bounds_deg: [0.0, 100.0]
+  figsize: [10, 10]
+  linewidth: 1.0
+  title: null # Leave null for the default title.
 summary_stats:
   run: true # Whether to make summary plots for output data
   config: null

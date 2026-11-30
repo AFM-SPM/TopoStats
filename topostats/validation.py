@@ -586,6 +586,35 @@ DEFAULT_CONFIG_SCHEMA = Schema(
                 error=("Invalid value in config for 'plotting.trace_linewidth', valid values are int or float"),
             ),
         },
+        "grain_zoom_ins": {
+            "run": Or(
+                True,
+                False,
+                error="Invalid value in config for 'plotting.grain_zoom_ins.run', valid values are 'True' or 'False'",
+            ),
+            "linemode": Or(
+                "smoothed_trace",
+                "curvature",
+                "turn_in_distance_deg",
+                "none",
+                error="Invalid value in config for 'plotting.grain_zoom_ins.linemode', valid values are 'smoothed_trace', 'curvature' or 'none'",
+            ),
+            "curvature_norm_bounds": [
+                Or(float, int),
+                Or(float, int),
+            ],
+            "turn_in_distance_norm_bounds_deg": [
+                Or(float, int),
+                Or(float, int),
+            ],
+            "figsize": [Or(int, float), Or(int, float)],
+            "linewidth": Or(int, float),
+            "title": Or(
+                None,
+                str,
+                error="Invalid value in config for 'plotting.grain_zoom_ins.title', valid values are 'None' or a string",
+            ),
+        },
         "summary_stats": {
             "run": Or(
                 True,

@@ -969,7 +969,7 @@ def run_curvature_stats(
     return
 
 
-def run_grain_qa( # noqa: C901
+def run_grain_qa(  # noqa: C901
     topostats_object: TopoStats,
     grain_qa_config: dict,
 ) -> None:
@@ -1003,15 +1003,14 @@ def run_grain_qa( # noqa: C901
                         if total_contour_length < minimum:
                             grain_crop.grain_qa_result.status = "fail"
                             grain_crop.grain_qa_result.reason = grain_crop.grain_qa_result.reason + (
-                                f"| total contour length {total_contour_length} < minimum {minimum}"
-                                f"total contour length {total_contour_length} > maximum {maximum}"
+                                f"  total contour length {total_contour_length} < minimum {minimum}"
                             )
                             failed = True
                     if maximum is not None:
                         if total_contour_length > maximum:
                             grain_crop.grain_qa_result.status = "fail"
                             grain_crop.grain_qa_result.reason = grain_crop.grain_qa_result.reason + (
-                                f"| total contour length {total_contour_length} > maximum {maximum}"
+                                f"  total contour length {total_contour_length} > maximum {maximum}"
                             )
                             failed = True
                     if not failed:
@@ -1098,6 +1097,56 @@ def run_defect_stats(
         )
 
 
+def plot_grains(
+    topostats_object: TopoStats,
+    core_out_path: Path,
+    plotting_config: dict,
+    grain_zoom_in_config: dict,
+) -> None:
+    """
+    Plot grain crop images with optional overlays in folders based on whether they pass QA.
+
+    Parameters
+    ----------
+    topostats_object : TopoStats
+        TopoStats object, should have had grain detection performed first.
+    core_out_path : Path
+        Base path to place the QA folders.
+    plotting_config : dict
+        Dictionary configuration for plotting images.
+    grain_zoom_in_config : dict
+        Dictionary configuration for plotting grain zoom-ins.
+    """
+    if grain_zoom_in_config["run"]:
+        LOGGER.info(f"[{topostats_object.filename}] : *** Plotting Grains ***")
+        for _grain_number, grain_crop in topostats_object.require_grain_crops().items():
+            if grain_crop.grain_qa_result.status == "not_run":
+                save_dir = core_out_path / "QA" / "not_run"
+                title = grain_crop.unique_grain_id
+            elif grain_crop.grain_qa_result.status == "pass":
+                save_dir = core_out_path / "QA" / "pass"
+                title = grain_crop.unique_grain_id + "\nPASS"
+            elif grain_crop.grain_qa_result.status == "fail":
+                save_dir = core_out_path / "QA" / "fail"
+                title = grain_crop.unique_grain_id + "\nFAIL\n" + grain_crop.grain_qa_result.reason
+            else:
+                raise ValueError(f"Unknown grain QA result: {grain_crop.grain_qa_result.status}")
+            if grain_zoom_in_config["title"] is not None:
+                # Override title
+                title = grain_zoom_in_config["title"]
+            save_dir.mkdir(exist_ok=True, parents=True)
+            save_path = save_dir / f"{grain_crop.unique_grain_id}.png"
+            grain_crop.plot(
+                linemode=grain_zoom_in_config["linemode"],
+                vmin=plotting_config["zrange"][0],
+                vmax=plotting_config["zrange"][1],
+                curvature_norm_bounds=grain_zoom_in_config["curvature_norm_bounds"],
+                save_path=save_path,
+                show=False,
+                title=title,
+            )
+
+
 def get_out_paths(
     image_path: Path, base_dir: Path, output_dir: Path, filename: str, plotting_config: dict, grain_dirs: bool = True
 ):
@@ -1155,6 +1204,7 @@ def process_scan(  # noqa: C901
     curvature_config: dict,
     defects_config: dict,
     grain_qa_config: dict,
+    grain_zoom_in_config: dict,
     plotting_config: dict,
     output_dir: str | Path = "output",
 ) -> tuple[str, pd.DataFrame, TopoStats, pd.DataFrame, pd.DataFrame, pd.DataFrame, pd.DataFrame, pd.DataFrame]:
@@ -1311,6 +1361,13 @@ def process_scan(  # noqa: C901
         run_grain_qa(
             topostats_object=topostats_object,
             grain_qa_config=grain_qa_config,
+        )
+
+        plot_grains(
+            topostats_object=topostats_object,
+            core_out_path=core_out_path,
+            grain_zoom_in_config=grain_zoom_in_config,
+            plotting_config=plotting_config,
         )
 
     else:

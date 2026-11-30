@@ -188,6 +188,7 @@ def process(args: argparse.Namespace | None = None) -> None:  # noqa: C901
         curvature_config=config["curvature"],
         defects_config=config["defects"],
         grain_qa_config=config["grain_qa"],
+        grain_zoom_in_config=config["grain_zoom_ins"],
         plotting_config=config["plotting"],
         output_dir=config["output_dir"],
     )
