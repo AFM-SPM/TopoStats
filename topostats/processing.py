@@ -686,10 +686,6 @@ def run_ordered_tracing(  # noqa: C901
         else:
             if plotting_config["run"]:
                 try:
-                    plotting_config["plot_dict"]["ordered_traces"][
-                        "core_set"
-                    ] = True  # fudge around core having own cmap
-                    # ns-rse 2025-11-27 : What is being plotted here?
                     # ns-rse 2026-01-05 : fudge to get round filenames
                     _filename = plotting_config["plot_dict"]["ordered_traces"].pop("filename")
                     Images(
