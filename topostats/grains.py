@@ -1209,9 +1209,9 @@ class Grains:
         list[tuple[int, int, int, int]]
             List of bounding boxes for each grain.
         int
-            Padding used for the bounding boxes.
+            Padding requested for the bounding boxes.
         tuple[int, int, int, int]
-            Padding used for the bounding boxes in the format (top, bottom, left, right).
+            Padding actually used for the bounding boxes in the format (top, bottom, left, right).
         """
         grain_crops = []
         bounding_boxes = []

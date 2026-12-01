@@ -260,7 +260,7 @@ grain_array4 = np.array(
 )
 def test_area_thresholding_tensor(
     grain_mask_tensor: npt.NDArray,
-    area_thresholds: list[float],
+    area_thresholds: tuple[float, float],
     pixel_to_nm_scaling: float,
     expected_grain_mask_tensor: npt.NDArray,
 ) -> None:
@@ -468,7 +468,7 @@ def test_area_thresholding_tensor(
     ],
 )
 def test_bbox_size_thresholding_tensor(
-    grain_mask_tensor: npt.NDArray, bbox_size_thresholds: list[float], expected_grain_mask_tensor: npt.NDArray
+    grain_mask_tensor: npt.NDArray, bbox_size_thresholds: tuple[int, int], expected_grain_mask_tensor: npt.NDArray
 ) -> None:
     """Test the bbox_size_thresholding_tensor method of the Grains class."""
     result = Grains.bbox_size_thresholding_tensor(
@@ -510,6 +510,7 @@ def test_remove_edge_intersecting_grains(
         **grains_config,
     )
     grains.find_grains()
+    assert topostats_object.grain_crops is not None
     assert len(topostats_object.grain_crops) == expected_number_of_grains
     # Some basic checks of TopoStats object needs expanding
     assert isinstance(topostats_object, TopoStats)
@@ -607,8 +608,10 @@ def test_remove_edge_intersecting_grains(
                 0: GrainCrop(
                     bbox=(0, 0, 5, 5),
                     filename="test_image",
-                    padding=1,
+                    padding=(1, 1, 1, 1),
                     pixel_to_nm_scaling=1.0,
+                    grain_position_x_nm=5.0,
+                    grain_position_y_nm=5.0,
                     image=np.array(
                         [
                             [0.1, 0.1, 0.2, 0.1, 0.1],
@@ -618,7 +621,7 @@ def test_remove_edge_intersecting_grains(
                             [0.1, 0.1, 0.2, 0.1, 0.1],
                         ]
                     ),
-                    thresholds=None,
+                    thresholds=[1.0],
                     threshold_idx=0,
                     mask=np.stack(
                         [
@@ -647,8 +650,10 @@ def test_remove_edge_intersecting_grains(
                 1: GrainCrop(
                     bbox=(0, 5, 5, 10),
                     filename="test_image",
-                    padding=1,
+                    padding=(1, 1, 1, 1),
                     pixel_to_nm_scaling=1.0,
+                    grain_position_x_nm=5.0,
+                    grain_position_y_nm=5.0,
                     image=np.array(
                         [
                             [0.2, 0.1, 0.2, 0.1, 0.2],
@@ -658,7 +663,7 @@ def test_remove_edge_intersecting_grains(
                             [0.2, 0.1, 0.2, 0.1, 0.2],
                         ]
                     ),
-                    thresholds=None,
+                    thresholds=[1, 0],
                     threshold_idx=0,
                     mask=np.stack(
                         [
@@ -687,8 +692,10 @@ def test_remove_edge_intersecting_grains(
                 2: GrainCrop(
                     bbox=(4, 2, 8, 6),
                     filename="test_image",
-                    padding=1,
+                    padding=(1, 1, 1, 1),
                     pixel_to_nm_scaling=1.0,
+                    grain_position_x_nm=5.0,
+                    grain_position_y_nm=5.0,
                     image=np.array(
                         [
                             [0.2, 0.1, 0.1, 0.2],
@@ -697,7 +704,7 @@ def test_remove_edge_intersecting_grains(
                             [1.5, 0.1, 0.2, 0.1],
                         ]
                     ),
-                    thresholds=None,
+                    thresholds=[1.0],
                     threshold_idx=0,
                     mask=np.stack(
                         [
@@ -724,8 +731,10 @@ def test_remove_edge_intersecting_grains(
                 3: GrainCrop(
                     bbox=(4, 4, 10, 10),
                     filename="test_image",
-                    padding=1,
+                    padding=(1, 1, 1, 1),
                     pixel_to_nm_scaling=1.0,
+                    grain_position_x_nm=5.0,
+                    grain_position_y_nm=5.0,
                     image=np.array(
                         [
                             [0.1, 0.2, 0.1, 0.2, 0.1, 0.2],
@@ -736,7 +745,7 @@ def test_remove_edge_intersecting_grains(
                             [0.2, 0.1, 0.2, 0.1, 0.2, 0.1],
                         ]
                     ),
-                    thresholds=None,
+                    thresholds=[1.0],
                     threshold_idx=0,
                     mask=np.stack(
                         [
@@ -767,8 +776,10 @@ def test_remove_edge_intersecting_grains(
                 4: GrainCrop(
                     bbox=(6, 0, 10, 4),
                     filename="test_image",
-                    padding=1,
+                    padding=(1, 1, 1, 1),
                     pixel_to_nm_scaling=1.0,
+                    grain_position_x_nm=5.0,
+                    grain_position_y_nm=5.0,
                     image=np.array(
                         [
                             [0.1, 0.1, 0.2, 0.0],
@@ -777,7 +788,7 @@ def test_remove_edge_intersecting_grains(
                             [0.2, 0.1, 0.2, 0.1],
                         ]
                     ),
-                    thresholds=None,
+                    thresholds=[1.0],
                     threshold_idx=0,
                     mask=np.stack(
                         [
@@ -804,10 +815,12 @@ def test_remove_edge_intersecting_grains(
                 5: GrainCrop(
                     bbox=(7, 3, 10, 6),
                     filename="test_image",
-                    padding=1,
+                    padding=(1, 1, 1, 1),
                     pixel_to_nm_scaling=1.0,
+                    grain_position_x_nm=5.0,
+                    grain_position_y_nm=5.0,
                     image=np.array([[0.1, 0.2, 0.1], [0.1, 1.5, 0.2], [0.1, 0.2, 0.1]]),
-                    thresholds=None,
+                    thresholds=[1.0],
                     threshold_idx=0,
                     mask=np.stack(
                         [
@@ -838,9 +851,9 @@ def test_find_grains(
     topostats_object: TopoStats,
     threshold_method: str,
     otsu_threshold_multiplier: float,
-    threshold_std_dev: dict,
-    threshold_absolute: dict,
-    area_thresholds: dict,
+    threshold_std_dev: list[float],
+    threshold_absolute: list[float],
+    area_thresholds: list[list[float]],
     remove_edge_intersecting_grains: bool,
     expected_graincrops: dict[int, GrainCrop],
     default_config: dict[str, Any],
@@ -867,6 +880,7 @@ def test_find_grains(
     grains_object.find_grains()
 
     # Check the grain_crops match
+    assert grains_object.grain_crops is not None
     for _index, (expected_graincrop, result_graincrop) in enumerate(
         zip(expected_graincrops.values(), grains_object.grain_crops.values())
     ):
@@ -938,8 +952,10 @@ def test_find_grains(
                 0: GrainCrop(
                     bbox=(0, 0, 5, 5),
                     filename="test_image",
-                    padding=1,
+                    padding=(1, 1, 1, 1),
                     pixel_to_nm_scaling=1.0,
+                    grain_position_x_nm=5.0,
+                    grain_position_y_nm=5.0,
                     image=np.array(
                         [
                             [0.1, 0.2, 0.1, 0.2, 0.1],
@@ -979,8 +995,10 @@ def test_find_grains(
                 1: GrainCrop(
                     bbox=(0, 4, 5, 9),
                     filename="test_image",
-                    padding=1,
+                    padding=(1, 1, 1, 1),
                     pixel_to_nm_scaling=1.0,
+                    grain_position_x_nm=5.0,
+                    grain_position_y_nm=5.0,
                     image=np.array(
                         [
                             [0.1, 0.2, 0.2, 0.2, 0.1],
@@ -1020,8 +1038,10 @@ def test_find_grains(
                 2: GrainCrop(
                     bbox=(0, 6, 3, 9),
                     filename="test_image",
-                    padding=1,
+                    padding=(1, 1, 1, 1),
                     pixel_to_nm_scaling=1.0,
+                    grain_position_x_nm=5.0,
+                    grain_position_y_nm=5.0,
                     image=np.array(
                         [
                             [0.2, 0.2, 0.1],
@@ -1091,7 +1111,7 @@ def test_find_grains_unet(
         # @ns-rse 2025-10-15 : we should have an independent test of this method that checks it passes when
         #                      the two are the same and fails when elements differ, skeleton added to
         #                      test_classes.py and marked as skipping for now.
-        for grain, graincrop in topostats_object.grain_crops.items():
+        for grain, graincrop in topostats_object.require_grain_crops().items():
             graincrop.debug_locate_difference(expected_graincrops[grain])
         assert topostats_object.grain_crops == expected_graincrops
 
@@ -1274,7 +1294,7 @@ def test_tidy_border_tensor(
                             [0.1, 0.1, 0.2, 0.2, 0.1],
                         ],
                     ),
-                    thresholds=None,
+                    thresholds=[1.0],
                     threshold_idx=0,
                     mask=np.stack(
                         [
@@ -1300,8 +1320,10 @@ def test_tidy_border_tensor(
                         axis=-1,
                     ),
                     bbox=(0, 0, 5, 5),
-                    padding=1,
+                    padding=(1, 1, 1, 1),
                     pixel_to_nm_scaling=1.0,
+                    grain_position_x_nm=5.0,
+                    grain_position_y_nm=5.0,
                     filename="test_image",
                 ),
                 1: GrainCrop(
@@ -1314,7 +1336,7 @@ def test_tidy_border_tensor(
                             [0.1, 0.1, 0.1, 0.2, 0.1],
                         ],
                     ),
-                    thresholds=None,
+                    thresholds=[1.0],
                     threshold_idx=0,
                     mask=np.stack(
                         [
@@ -1340,8 +1362,10 @@ def test_tidy_border_tensor(
                         axis=-1,
                     ),
                     bbox=(0, 4, 5, 9),
-                    padding=1,
+                    padding=(1, 1, 1, 1),
                     pixel_to_nm_scaling=1.0,
+                    grain_position_x_nm=5.0,
+                    grain_position_y_nm=5.0,
                     filename="test_image",
                 ),
                 2: GrainCrop(
@@ -1352,7 +1376,7 @@ def test_tidy_border_tensor(
                             [0.1, 0.2, 0.2],
                         ]
                     ),
-                    thresholds=None,
+                    thresholds=[1.0],
                     threshold_idx=0,
                     mask=np.stack(
                         [
@@ -1374,8 +1398,10 @@ def test_tidy_border_tensor(
                         axis=-1,
                     ),
                     bbox=(0, 6, 3, 9),
-                    padding=1,
+                    padding=(1, 1, 1, 1),
                     pixel_to_nm_scaling=1.0,
+                    grain_position_x_nm=5.0,
+                    grain_position_y_nm=5.0,
                     filename="test_image",
                 ),
             },
@@ -1390,7 +1416,7 @@ def test_tidy_border_tensor(
                             [0.1, 0.1, 0.2, 0.2, 0.1],
                         ],
                     ),
-                    thresholds=None,
+                    thresholds=[1.0],
                     threshold_idx=0,
                     mask=np.stack(
                         [
@@ -1416,8 +1442,10 @@ def test_tidy_border_tensor(
                         axis=-1,
                     ),
                     bbox=(0, 0, 5, 5),
-                    padding=1,
+                    padding=(1, 1, 1, 1),
                     pixel_to_nm_scaling=1.0,
+                    grain_position_x_nm=5.0,
+                    grain_position_y_nm=5.0,
                     filename="test_image",
                 ),
                 1: GrainCrop(
@@ -1430,7 +1458,7 @@ def test_tidy_border_tensor(
                             [0.1, 0.1, 0.1, 0.2, 0.1],
                         ],
                     ),
-                    thresholds=None,
+                    thresholds=[1.0],
                     threshold_idx=0,
                     mask=np.stack(
                         [
@@ -1456,8 +1484,10 @@ def test_tidy_border_tensor(
                         axis=-1,
                     ),
                     bbox=(0, 4, 5, 9),
-                    padding=1,
+                    padding=(1, 1, 1, 1),
                     pixel_to_nm_scaling=1.0,
+                    grain_position_x_nm=5.0,
+                    grain_position_y_nm=5.0,
                     filename="test_image",
                 ),
                 2: GrainCrop(
@@ -1468,7 +1498,7 @@ def test_tidy_border_tensor(
                             [0.1, 0.2, 0.2],
                         ]
                     ),
-                    thresholds=None,
+                    thresholds=[1.0],
                     threshold_idx=0,
                     mask=np.stack(
                         [
@@ -1490,8 +1520,10 @@ def test_tidy_border_tensor(
                         axis=-1,
                     ),
                     bbox=(0, 6, 3, 9),
-                    padding=1,
+                    padding=(1, 1, 1, 1),
                     pixel_to_nm_scaling=1.0,
+                    grain_position_x_nm=5.0,
+                    grain_position_y_nm=5.0,
                     filename="test_image",
                 ),
             },
@@ -1521,7 +1553,7 @@ def test_tidy_border_tensor(
                             [0.1, 0.2, 0.1, 0.2, 0.1],
                         ]
                     ),
-                    thresholds=None,
+                    thresholds=[1.0],
                     threshold_idx=0,
                     mask=np.stack(
                         [
@@ -1547,8 +1579,10 @@ def test_tidy_border_tensor(
                         axis=-1,
                     ),
                     bbox=(0, 0, 5, 5),
-                    padding=1,
+                    padding=(1, 1, 1, 1),
                     pixel_to_nm_scaling=1.0,
+                    grain_position_x_nm=5.0,
+                    grain_position_y_nm=5.0,
                     filename="test_image",
                 )
             },
@@ -1560,7 +1594,7 @@ def test_tidy_border_tensor(
 )
 def test_improve_grain_segmentation_unet(
     mock_model_5_by_5_single_class: MagicMock,
-    unet_config: dict[str, str | int | float | tuple[int | None, int, int, int]],
+    unet_config: dict[str, str | float | tuple[int | None, int, int, int] | None],
     graincrops: dict[int, GrainCrop],
     expected_graincrops: dict[int, GrainCrop],
 ) -> None:
@@ -2225,10 +2259,10 @@ def test_get_individual_grain_crops(
     padding: int,
     expected_result_grain_crops: list[npt.NDArray[np.int32]],
     expected_bounding_boxes: list[npt.NDArray[np.int32]],
-    expected_padding: int,
+    expected_padding: tuple[int, int, int, int],
 ) -> None:
     """Test the get_individual_grain_crops method of the Grains class."""
-    result_grain_crops, result_bounding_boxes, result_padding = Grains.get_individual_grain_crops(
+    result_grain_crops, result_bounding_boxes, padding_requested, result_padding = Grains.get_individual_grain_crops(
         grain_mask_tensor, padding
     )
     np.testing.assert_equal(result_grain_crops, expected_result_grain_crops)
@@ -2588,7 +2622,7 @@ def test_get_individual_grain_crops(
 )
 def test_vet_numbers_of_regions_single_grain(
     single_grain_mask_tensor: npt.NDArray[np.int32],
-    class_region_number_thresholds: dict,
+    class_region_number_thresholds: list[tuple[int, int, int]],
     expected_grain_mask_tensor: npt.NDArray[np.int32],
     expected_passed: bool,
 ) -> None:
@@ -2755,7 +2789,7 @@ def test_vet_numbers_of_regions_single_grain(
 )
 def test_vet_whole_grain_size(
     grain_mask_tensor: npt.NDArray[np.int32],
-    whole_grain_size_thresholds: dict,
+    whole_grain_size_thresholds: tuple[float, float],
     expected_passed: bool,
 ) -> None:
     """Test the vet_whole_grain_size method of the Grains class."""
@@ -3188,7 +3222,7 @@ def test_calculate_region_connection_regions(
 def test_convert_classes_when_too_big_or_small(
     grain_mask_tensor: npt.NDArray[np.int32],
     pixel_to_nm_scaling: float,
-    class_conversion_size_thresholds: list[tuple[tuple[int, int], tuple[int, int]]],
+    class_conversion_size_thresholds: list[tuple[tuple[int, int, int], tuple[int, int]]],
     expected_grain_mask_tensor: npt.NDArray[np.int32],
 ) -> None:
     """Test the convert_classes_when_too_big_or_small method of the Grains class."""
@@ -3362,7 +3396,7 @@ def test_convert_classes_when_too_big_or_small(
 )
 def test_vet_class_connection_points(
     grain_mask_tensor: npt.NDArray[np.int32],
-    class_connection_point_thresholds: dict[tuple[int, int], tuple[int, int]],
+    class_connection_point_thresholds: list[tuple[tuple[int, int], tuple[int, int]]],
     expected_pass: bool,
 ) -> None:
     """Test the vet_class_connection_points method of the Grains class."""
@@ -3375,7 +3409,7 @@ def test_vet_class_connection_points(
     ("grain_mask_tensor_shape", "grain_crops_dicts", "expected_grain_mask_tensor"),
     [
         pytest.param(
-            np.array([12, 12, 3]),
+            (12, 12, 3),
             [
                 {
                     "grain_tensor": np.stack(
@@ -3507,7 +3541,7 @@ def test_vet_class_connection_points(
     ],
 )
 def test_assemble_grain_mask_tensor_from_crops(
-    grain_mask_tensor_shape: npt.NDArray[np.int32],
+    grain_mask_tensor_shape: tuple[int, int, int],
     grain_crops_dicts: list[dict[str, np.ndarray]],
     expected_grain_mask_tensor: npt.NDArray[np.int32],
 ) -> None:
@@ -3607,7 +3641,7 @@ def test_assemble_grain_mask_tensor_from_crops(
 )
 def test_merge_classes(
     grain_mask_tensor: npt.NDArray[np.int32],
-    classes_to_merge: list[tuple[int, int]],
+    classes_to_merge: list[list[int]],
     expected_result_grain_mask_tensor: npt.NDArray[np.int32],
 ) -> None:
     """Test the merge_classes method of the Grains class."""
@@ -3641,7 +3675,7 @@ def test_merge_classes(
                             [1, 1, 1, 1, 1, 1, 1, 1, 1],
                         ]
                     ).astype(np.float32),
-                    thresholds=None,
+                    thresholds=[1.0],
                     threshold_idx=0,
                     mask=np.stack(
                         [
@@ -3700,9 +3734,11 @@ def test_merge_classes(
                         ],
                         axis=-1,
                     ),
-                    padding=1,
+                    padding=(1, 1, 1, 1),
                     bbox=(0, 0, 10, 10),
                     pixel_to_nm_scaling=1.0,
+                    grain_position_x_nm=5.0,
+                    grain_position_y_nm=5.0,
                     filename="test",
                 )
             },
@@ -3735,7 +3771,7 @@ def test_merge_classes(
                             [1, 1, 1, 1, 1, 1, 1, 1, 1],
                         ]
                     ).astype(np.float32),
-                    thresholds=None,
+                    thresholds=[1.0],
                     threshold_idx=0,
                     mask=np.stack(
                         [
@@ -3794,9 +3830,11 @@ def test_merge_classes(
                         ],
                         axis=-1,
                     ),
-                    padding=1,
+                    padding=(1, 1, 1, 1),
                     bbox=(0, 0, 10, 10),
                     pixel_to_nm_scaling=1.0,
+                    grain_position_x_nm=5.0,
+                    grain_position_y_nm=5.0,
                     filename="test",
                 )
             },
@@ -3819,7 +3857,7 @@ def test_merge_classes(
                             [1, 1, 1, 1, 1, 1, 1, 1, 1],
                         ]
                     ).astype(np.float32),
-                    thresholds=None,
+                    thresholds=[1.0],
                     threshold_idx=0,
                     mask=np.stack(
                         [
@@ -3865,9 +3903,11 @@ def test_merge_classes(
                         ],
                         axis=-1,
                     ),
-                    padding=1,
+                    padding=(1, 1, 1, 1),
                     bbox=(0, 0, 10, 10),
                     pixel_to_nm_scaling=1.0,
+                    grain_position_x_nm=5.0,
+                    grain_position_y_nm=5.0,
                     filename="test",
                 ),
             },
@@ -3897,7 +3937,7 @@ def test_merge_classes(
                             [1, 1, 1, 1, 1, 1, 1, 1, 1],
                         ]
                     ).astype(np.float32),
-                    thresholds=None,
+                    thresholds=[1.0],
                     threshold_idx=0,
                     mask=np.stack(
                         [
@@ -3943,9 +3983,11 @@ def test_merge_classes(
                         ],
                         axis=-1,
                     ),
-                    padding=1,
+                    padding=(1, 1, 1, 1),
                     bbox=(0, 0, 10, 10),
                     pixel_to_nm_scaling=1.0,
+                    grain_position_x_nm=5.0,
+                    grain_position_y_nm=5.0,
                     filename="test",
                 ),
             },
@@ -3965,7 +4007,7 @@ def test_merge_classes(
                             [1, 1, 1, 1, 1],
                         ]
                     ),
-                    thresholds=None,
+                    thresholds=[1.0],
                     threshold_idx=0,
                     mask=np.stack(
                         [
@@ -3999,9 +4041,11 @@ def test_merge_classes(
                         ],
                         axis=-1,
                     ),
-                    padding=1,
+                    padding=(1, 1, 1, 1),
                     bbox=(0, 0, 6, 6),
                     pixel_to_nm_scaling=1.0,
+                    grain_position_x_nm=5.0,
+                    grain_position_y_nm=5.0,
                     filename="test",
                 ),
                 # Class 1 too big
@@ -4015,7 +4059,7 @@ def test_merge_classes(
                             [1, 1, 1, 1, 1],
                         ]
                     ),
-                    thresholds=None,
+                    thresholds=[1.0],
                     threshold_idx=0,
                     mask=np.stack(
                         [
@@ -4049,9 +4093,11 @@ def test_merge_classes(
                         ],
                         axis=-1,
                     ),
-                    padding=1,
+                    padding=(1, 1, 1, 1),
                     bbox=(0, 0, 6, 6),
                     pixel_to_nm_scaling=1.0,
+                    grain_position_x_nm=5.0,
+                    grain_position_y_nm=5.0,
                     filename="test",
                 ),
                 # Class 2 too few regions
@@ -4065,7 +4111,7 @@ def test_merge_classes(
                             [1, 1, 1, 1, 1],
                         ]
                     ),
-                    thresholds=None,
+                    thresholds=[1.0],
                     threshold_idx=0,
                     mask=np.stack(
                         [
@@ -4099,9 +4145,11 @@ def test_merge_classes(
                         ],
                         axis=-1,
                     ),
-                    padding=1,
+                    padding=(1, 1, 1, 1),
                     bbox=(0, 0, 6, 6),
                     pixel_to_nm_scaling=1.0,
+                    grain_position_x_nm=5.0,
+                    grain_position_y_nm=5.0,
                     filename="test",
                 ),
                 # Class 2 too many regions
@@ -4115,7 +4163,7 @@ def test_merge_classes(
                             [1, 1, 1, 1, 1],
                         ]
                     ),
-                    thresholds=None,
+                    thresholds=[1.0],
                     threshold_idx=0,
                     mask=np.stack(
                         [
@@ -4149,9 +4197,11 @@ def test_merge_classes(
                         ],
                         axis=-1,
                     ),
-                    padding=1,
+                    padding=(1, 1, 1, 1),
                     bbox=(0, 0, 6, 6),
                     pixel_to_nm_scaling=1.0,
+                    grain_position_x_nm=5.0,
+                    grain_position_y_nm=5.0,
                     filename="test",
                 ),
                 # Correct size class 1 and correct number of regions class 2
@@ -4165,7 +4215,7 @@ def test_merge_classes(
                             [1, 1, 1, 1, 1],
                         ]
                     ),
-                    thresholds=None,
+                    thresholds=[1.0],
                     threshold_idx=0,
                     mask=np.stack(
                         [
@@ -4199,9 +4249,11 @@ def test_merge_classes(
                         ],
                         axis=-1,
                     ),
-                    padding=1,
+                    padding=(1, 1, 1, 1),
                     bbox=(0, 0, 6, 6),
                     pixel_to_nm_scaling=1.0,
+                    grain_position_x_nm=5.0,
+                    grain_position_y_nm=5.0,
                     filename="test",
                 ),
             },
@@ -4227,7 +4279,7 @@ def test_merge_classes(
                             [1, 1, 1, 1, 1],
                         ]
                     ),
-                    thresholds=None,
+                    thresholds=[1.0],
                     threshold_idx=0,
                     mask=np.stack(
                         [
@@ -4261,9 +4313,11 @@ def test_merge_classes(
                         ],
                         axis=-1,
                     ),
-                    padding=1,
+                    padding=(1, 1, 1, 1),
                     bbox=(0, 0, 6, 6),
                     pixel_to_nm_scaling=1.0,
+                    grain_position_x_nm=5.0,
+                    grain_position_y_nm=5.0,
                     filename="test",
                 ),
             },
@@ -4283,7 +4337,7 @@ def test_merge_classes(
                             [1, 1, 1, 1, 1],
                         ]
                     ),
-                    thresholds=None,
+                    thresholds=[1.0],
                     threshold_idx=0,
                     mask=np.stack(
                         [
@@ -4317,9 +4371,11 @@ def test_merge_classes(
                         ],
                         axis=-1,
                     ),
-                    padding=1,
+                    padding=(1, 1, 1, 1),
                     bbox=(0, 0, 6, 6),
                     pixel_to_nm_scaling=1.0,
+                    grain_position_x_nm=5.0,
+                    grain_position_y_nm=5.0,
                     filename="test",
                 ),
                 # Class 1 too big
@@ -4333,7 +4389,7 @@ def test_merge_classes(
                             [1, 1, 1, 1, 1],
                         ]
                     ),
-                    thresholds=None,
+                    thresholds=[1.0],
                     threshold_idx=0,
                     mask=np.stack(
                         [
@@ -4367,9 +4423,11 @@ def test_merge_classes(
                         ],
                         axis=-1,
                     ),
-                    padding=1,
+                    padding=(1, 1, 1, 1),
                     bbox=(0, 0, 6, 6),
                     pixel_to_nm_scaling=1.0,
+                    grain_position_x_nm=5.0,
+                    grain_position_y_nm=5.0,
                     filename="test",
                 ),
                 # Class 2 too few regions
@@ -4383,7 +4441,7 @@ def test_merge_classes(
                             [1, 1, 1, 1, 1],
                         ]
                     ),
-                    thresholds=None,
+                    thresholds=[1.0],
                     threshold_idx=0,
                     mask=np.stack(
                         [
@@ -4417,9 +4475,11 @@ def test_merge_classes(
                         ],
                         axis=-1,
                     ),
-                    padding=1,
+                    padding=(1, 1, 1, 1),
                     bbox=(0, 0, 6, 6),
                     pixel_to_nm_scaling=1.0,
+                    grain_position_x_nm=5.0,
+                    grain_position_y_nm=5.0,
                     filename="test",
                 ),
                 # Class 2 too many regions
@@ -4433,7 +4493,7 @@ def test_merge_classes(
                             [1, 1, 1, 1, 1],
                         ]
                     ),
-                    thresholds=None,
+                    thresholds=[1.0],
                     threshold_idx=0,
                     mask=np.stack(
                         [
@@ -4467,9 +4527,11 @@ def test_merge_classes(
                         ],
                         axis=-1,
                     ),
-                    padding=1,
+                    padding=(1, 1, 1, 1),
                     bbox=(0, 0, 6, 6),
                     pixel_to_nm_scaling=1.0,
+                    grain_position_x_nm=5.0,
+                    grain_position_y_nm=5.0,
                     filename="test",
                 ),
                 # Correct size class 1 and correct number of regions class 2
@@ -4483,7 +4545,7 @@ def test_merge_classes(
                             [1, 1, 1, 1, 1],
                         ]
                     ),
-                    thresholds=None,
+                    thresholds=[1.0],
                     threshold_idx=0,
                     mask=np.stack(
                         [
@@ -4517,9 +4579,11 @@ def test_merge_classes(
                         ],
                         axis=-1,
                     ),
-                    padding=1,
+                    padding=(1, 1, 1, 1),
                     bbox=(0, 0, 6, 6),
                     pixel_to_nm_scaling=1.0,
+                    grain_position_x_nm=5.0,
+                    grain_position_y_nm=5.0,
                     filename="test",
                 ),
             },
@@ -4546,7 +4610,7 @@ def test_merge_classes(
                             [1, 1, 1, 1, 1],
                         ]
                     ),
-                    thresholds=None,
+                    thresholds=[1.0],
                     threshold_idx=0,
                     mask=np.stack(
                         [
@@ -4580,9 +4644,11 @@ def test_merge_classes(
                         ],
                         axis=-1,
                     ),
-                    padding=1,
+                    padding=(1, 1, 1, 1),
                     bbox=(0, 0, 6, 6),
                     pixel_to_nm_scaling=1.0,
+                    grain_position_x_nm=5.0,
+                    grain_position_y_nm=5.0,
                     filename="test",
                 ),
                 # Class 1 too big
@@ -4596,7 +4662,7 @@ def test_merge_classes(
                             [1, 1, 1, 1, 1],
                         ]
                     ),
-                    thresholds=None,
+                    thresholds=[1.0],
                     threshold_idx=0,
                     mask=np.stack(
                         [
@@ -4630,9 +4696,11 @@ def test_merge_classes(
                         ],
                         axis=-1,
                     ),
-                    padding=1,
+                    padding=(1, 1, 1, 1),
                     bbox=(0, 0, 6, 6),
                     pixel_to_nm_scaling=1.0,
+                    grain_position_x_nm=5.0,
+                    grain_position_y_nm=5.0,
                     filename="test",
                 ),
                 # Class 2 too few regions
@@ -4646,7 +4714,7 @@ def test_merge_classes(
                             [1, 1, 1, 1, 1],
                         ]
                     ),
-                    thresholds=None,
+                    thresholds=[1.0],
                     threshold_idx=0,
                     mask=np.stack(
                         [
@@ -4680,9 +4748,11 @@ def test_merge_classes(
                         ],
                         axis=-1,
                     ),
-                    padding=1,
+                    padding=(1, 1, 1, 1),
                     bbox=(0, 0, 6, 6),
                     pixel_to_nm_scaling=1.0,
+                    grain_position_x_nm=5.0,
+                    grain_position_y_nm=5.0,
                     filename="test",
                 ),
                 # Class 2 too many regions
@@ -4696,7 +4766,7 @@ def test_merge_classes(
                             [1, 1, 1, 1, 1],
                         ]
                     ),
-                    thresholds=None,
+                    thresholds=[1.0],
                     threshold_idx=0,
                     mask=np.stack(
                         [
@@ -4730,9 +4800,11 @@ def test_merge_classes(
                         ],
                         axis=-1,
                     ),
-                    padding=1,
+                    padding=(1, 1, 1, 1),
                     bbox=(0, 0, 6, 6),
                     pixel_to_nm_scaling=1.0,
+                    grain_position_x_nm=5.0,
+                    grain_position_y_nm=5.0,
                     filename="test",
                 ),
                 # Correct size class 1 and correct number of regions class 2
@@ -4746,7 +4818,7 @@ def test_merge_classes(
                             [1, 1, 1, 1, 1],
                         ]
                     ),
-                    thresholds=None,
+                    thresholds=[1.0],
                     threshold_idx=0,
                     mask=np.stack(
                         [
@@ -4780,9 +4852,11 @@ def test_merge_classes(
                         ],
                         axis=-1,
                     ),
-                    padding=1,
+                    padding=(1, 1, 1, 1),
                     bbox=(0, 0, 6, 6),
                     pixel_to_nm_scaling=1.0,
+                    grain_position_x_nm=5.0,
+                    grain_position_y_nm=5.0,
                     filename="test",
                 ),
             },
@@ -4818,7 +4892,7 @@ def test_graincrops_merge_classes() -> None:
                     [1, 1, 1, 1, 1, 1],
                 ]
             ),
-            thresholds=None,
+            thresholds=[1.0],
             threshold_idx=0,
             mask=np.stack(
                 [
@@ -4875,9 +4949,11 @@ def test_graincrops_merge_classes() -> None:
                 ],
                 axis=-1,
             ),
-            padding=1,
+            padding=(1, 1, 1, 1),
             bbox=(0, 0, 7, 7),
             pixel_to_nm_scaling=1.0,
+            grain_position_x_nm=5.0,
+            grain_position_y_nm=5.0,
             filename="test",
         )
     }
@@ -4894,7 +4970,7 @@ def test_graincrops_merge_classes() -> None:
                     [1, 1, 1, 1, 1, 1],
                 ]
             ),
-            thresholds=None,
+            thresholds=[1.0],
             threshold_idx=0,
             mask=np.stack(
                 [
@@ -4971,9 +5047,11 @@ def test_graincrops_merge_classes() -> None:
                 ],
                 axis=-1,
             ),
-            padding=1,
+            padding=(1, 1, 1, 1),
             bbox=(0, 0, 7, 7),
             pixel_to_nm_scaling=1.0,
+            grain_position_x_nm=5.0,
+            grain_position_y_nm=5.0,
             filename="test",
         )
     }
@@ -4997,7 +5075,7 @@ def test_graincrops_update_background_class() -> None:
                     [0, 0, 0, 0, 0, 0],
                 ]
             ).astype(np.float32),
-            thresholds=None,
+            thresholds=[1.0],
             threshold_idx=0,
             mask=np.stack(
                 [
@@ -5034,9 +5112,11 @@ def test_graincrops_update_background_class() -> None:
                 ],
                 axis=-1,
             ),
-            padding=1,
+            padding=(1, 1, 1, 1),
             bbox=(0, 0, 7, 7),
             pixel_to_nm_scaling=1.0,
+            grain_position_x_nm=5.0,
+            grain_position_y_nm=5.0,
             filename="test",
         ),
         1: GrainCrop(
@@ -5050,7 +5130,7 @@ def test_graincrops_update_background_class() -> None:
                     [0, 0, 0, 0, 0, 0],
                 ]
             ).astype(np.float32),
-            thresholds=None,
+            thresholds=[1.0],
             threshold_idx=0,
             mask=np.stack(
                 [
@@ -5087,9 +5167,11 @@ def test_graincrops_update_background_class() -> None:
                 ],
                 axis=-1,
             ),
-            padding=1,
+            padding=(1, 1, 1, 1),
             bbox=(0, 0, 7, 7),
             pixel_to_nm_scaling=1.0,
+            grain_position_x_nm=5.0,
+            grain_position_y_nm=5.0,
             filename="test",
         ),
     }
@@ -5106,7 +5188,7 @@ def test_graincrops_update_background_class() -> None:
                     [0, 0, 0, 0, 0, 0],
                 ]
             ).astype(np.float32),
-            thresholds=None,
+            thresholds=[1.0],
             threshold_idx=0,
             mask=np.stack(
                 [
@@ -5143,9 +5225,11 @@ def test_graincrops_update_background_class() -> None:
                 ],
                 axis=-1,
             ),
-            padding=1,
+            padding=(1, 1, 1, 1),
             bbox=(0, 0, 7, 7),
             pixel_to_nm_scaling=1.0,
+            grain_position_x_nm=5.0,
+            grain_position_y_nm=5.0,
             filename="test",
         ),
         1: GrainCrop(
@@ -5159,7 +5243,7 @@ def test_graincrops_update_background_class() -> None:
                     [0, 0, 0, 0, 0, 0],
                 ]
             ).astype(np.float32),
-            thresholds=None,
+            thresholds=[1.0],
             threshold_idx=0,
             mask=np.stack(
                 [
@@ -5196,9 +5280,11 @@ def test_graincrops_update_background_class() -> None:
                 ],
                 axis=-1,
             ),
-            padding=1,
+            padding=(1, 1, 1, 1),
             bbox=(0, 0, 7, 7),
             pixel_to_nm_scaling=1.0,
+            grain_position_x_nm=5.0,
+            grain_position_y_nm=5.0,
             filename="test",
         ),
     }
@@ -5222,7 +5308,7 @@ def test_graincrops_remove_objects_too_small_to_process() -> None:
                     [0, 0, 0, 0, 0, 0],
                 ]
             ).astype(np.float32),
-            thresholds=None,
+            thresholds=[1.0],
             threshold_idx=0,
             mask=np.stack(
                 [
@@ -5261,9 +5347,11 @@ def test_graincrops_remove_objects_too_small_to_process() -> None:
                 ],
                 axis=-1,
             ),
-            padding=1,
+            padding=(1, 1, 1, 1),
             bbox=(0, 0, 7, 7),
             pixel_to_nm_scaling=1.0,
+            grain_position_x_nm=5.0,
+            grain_position_y_nm=5.0,
             filename="test",
         ),
     }
@@ -5280,7 +5368,7 @@ def test_graincrops_remove_objects_too_small_to_process() -> None:
                     [0, 0, 0, 0, 0, 0],
                 ]
             ).astype(np.float32),
-            thresholds=None,
+            thresholds=[1.0],
             threshold_idx=0,
             mask=np.stack(
                 [
@@ -5317,9 +5405,11 @@ def test_graincrops_remove_objects_too_small_to_process() -> None:
                 ],
                 axis=-1,
             ),
-            padding=1,
+            padding=(1, 1, 1, 1),
             bbox=(0, 0, 7, 7),
             pixel_to_nm_scaling=1.0,
+            grain_position_x_nm=5.0,
+            grain_position_y_nm=5.0,
             filename="test",
         ),
     }
@@ -5344,7 +5434,7 @@ def test_graincrop_init() -> None:
                 [2.3, 2.4, 2.5, 2.6],
             ]
         ),
-        thresholds=None,
+        thresholds=[1.0],
         threshold_idx=0,
         mask=np.stack(
             [
@@ -5375,9 +5465,11 @@ def test_graincrop_init() -> None:
             ],
             axis=-1,
         ),
-        padding=1,
+        padding=(1, 1, 1, 1),
         bbox=(0, 0, 5, 5),
         pixel_to_nm_scaling=1.0,
+        grain_position_x_nm=5.0,
+        grain_position_y_nm=5.0,
         filename="test",
     )
 
@@ -5396,7 +5488,7 @@ def test_graincrop_mask_setter_mask_dimensions_dont_match(dummy_graincrop: Grain
     [
         pytest.param(
             6,
-            1,
+            [1, 1, 1, 1],
             np.stack(
                 [
                     np.array(
@@ -5473,19 +5565,21 @@ def test_graincrop_mask_setter_mask_dimensions_dont_match(dummy_graincrop: Grain
 )
 def test_graincrop_mask_setter(
     mask_size: int,
-    padding: int,
+    padding: tuple[int, int, int, int],
     graincrop_mask: npt.NDArray,
     expected_graincrop_mask: npt.NDArray,
 ) -> None:
     """Test the GrainCrop class mask setter."""
     graincrop = GrainCrop(
         image=np.ones((mask_size, mask_size)).astype(np.float32),
-        thresholds=None,
+        thresholds=[1.0],
         threshold_idx=0,
         mask=graincrop_mask,
         padding=padding,
         bbox=(0, 0, mask_size, mask_size),
         pixel_to_nm_scaling=1.0,
+        grain_position_x_nm=5.0,
+        grain_position_y_nm=5.0,
         filename="test",
     )
 
@@ -5499,9 +5593,9 @@ def test_graincrop_padding_setter(dummy_graincrop: GrainCrop) -> None:
     with pytest.raises(ValueError, match="Padding must be an integer"):
         # Sylvia: need to find a way to get mypy to be able to ignore type errors
         # using type: ignore doesn't work, let me know if solution is found.
-        dummy_graincrop.padding = "a"
+        dummy_graincrop.padding = "a"  # type: ignore
     with pytest.raises(ValueError, match="Padding must be >= 1"):
-        dummy_graincrop.padding = 0
+        dummy_graincrop.padding = [0, 0, 0, 0]  # type: ignore
 
 
 @pytest.mark.parametrize(
@@ -5517,7 +5611,7 @@ def test_graincrop_padding_setter(dummy_graincrop: GrainCrop) -> None:
                         [2.3, 2.4, 2.5, 2.6],
                     ]
                 ),
-                thresholds=None,
+                thresholds=[1.0],
                 threshold_idx=0,
                 mask=np.stack(
                     [
@@ -5548,9 +5642,11 @@ def test_graincrop_padding_setter(dummy_graincrop: GrainCrop) -> None:
                     ],
                     axis=-1,
                 ),
-                padding=1,
+                padding=(1, 1, 1, 1),
                 bbox=(0, 0, 5, 5),
                 pixel_to_nm_scaling=1.0,
+                grain_position_x_nm=5.0,
+                grain_position_y_nm=5.0,
                 filename="test",
             ),
             GrainCrop(
@@ -5562,7 +5658,7 @@ def test_graincrop_padding_setter(dummy_graincrop: GrainCrop) -> None:
                         [2.3, 2.4, 2.5, 2.6],
                     ]
                 ),
-                thresholds=None,
+                thresholds=[1.0],
                 threshold_idx=0,
                 mask=np.stack(
                     [
@@ -5593,8 +5689,10 @@ def test_graincrop_padding_setter(dummy_graincrop: GrainCrop) -> None:
                     ],
                     axis=-1,
                 ),
-                padding=1,
+                padding=(1, 1, 1, 1),
                 bbox=(0, 0, 5, 5),
+                grain_position_x_nm=5.0,
+                grain_position_y_nm=5.0,
                 pixel_to_nm_scaling=1.0,
                 filename="test",
             ),
@@ -5611,7 +5709,7 @@ def test_graincrop_padding_setter(dummy_graincrop: GrainCrop) -> None:
                         [2.3, 2.4, 2.5, 2.6],
                     ]
                 ),
-                thresholds=None,
+                thresholds=[1.0],
                 threshold_idx=0,
                 mask=np.stack(
                     [
@@ -5642,9 +5740,11 @@ def test_graincrop_padding_setter(dummy_graincrop: GrainCrop) -> None:
                     ],
                     axis=-1,
                 ),
-                padding=1,
+                padding=(1, 1, 1, 1),
                 bbox=(0, 0, 5, 5),
                 pixel_to_nm_scaling=1.0,
+                grain_position_x_nm=5.0,
+                grain_position_y_nm=5.0,
                 filename="test",
             ),
             GrainCrop(
@@ -5656,7 +5756,7 @@ def test_graincrop_padding_setter(dummy_graincrop: GrainCrop) -> None:
                         [0, 0, 0, 0],
                     ]
                 ),
-                thresholds=None,
+                thresholds=[1.0],
                 threshold_idx=0,
                 mask=np.stack(
                     [
@@ -5687,9 +5787,11 @@ def test_graincrop_padding_setter(dummy_graincrop: GrainCrop) -> None:
                     ],
                     axis=-1,
                 ),
-                padding=1,
+                padding=(1, 1, 1, 1),
                 bbox=(0, 0, 5, 5),
                 pixel_to_nm_scaling=1.0,
+                grain_position_x_nm=5.0,
+                grain_position_y_nm=5.0,
                 filename="test",
             ),
             False,
@@ -5705,7 +5807,7 @@ def test_graincrop_padding_setter(dummy_graincrop: GrainCrop) -> None:
                         [2.3, 2.4, 2.5, 2.6],
                     ]
                 ),
-                thresholds=None,
+                thresholds=[1.0],
                 threshold_idx=0,
                 mask=np.stack(
                     [
@@ -5736,9 +5838,11 @@ def test_graincrop_padding_setter(dummy_graincrop: GrainCrop) -> None:
                     ],
                     axis=-1,
                 ),
-                padding=1,
+                padding=(1, 1, 1, 1),
                 bbox=(0, 0, 5, 5),
                 pixel_to_nm_scaling=1.0,
+                grain_position_x_nm=5.0,
+                grain_position_y_nm=5.0,
                 filename="test",
             ),
             GrainCrop(
@@ -5750,7 +5854,7 @@ def test_graincrop_padding_setter(dummy_graincrop: GrainCrop) -> None:
                         [2.3, 2.4, 2.5, 2.6],
                     ]
                 ),
-                thresholds=None,
+                thresholds=[1.0],
                 threshold_idx=0,
                 mask=np.stack(
                     [
@@ -5781,9 +5885,11 @@ def test_graincrop_padding_setter(dummy_graincrop: GrainCrop) -> None:
                     ],
                     axis=-1,
                 ),
-                padding=1,
+                padding=(1, 1, 1, 1),
                 bbox=(0, 0, 5, 5),
                 pixel_to_nm_scaling=1.0,
+                grain_position_x_nm=5.0,
+                grain_position_y_nm=5.0,
                 filename="test",
             ),
             False,
@@ -5799,7 +5905,7 @@ def test_graincrop_padding_setter(dummy_graincrop: GrainCrop) -> None:
                         [2.3, 2.4, 2.5, 2.6],
                     ]
                 ),
-                thresholds=None,
+                thresholds=[1.0],
                 threshold_idx=0,
                 mask=np.stack(
                     [
@@ -5830,9 +5936,11 @@ def test_graincrop_padding_setter(dummy_graincrop: GrainCrop) -> None:
                     ],
                     axis=-1,
                 ),
-                padding=1,
+                padding=(1, 1, 1, 1),
                 bbox=(0, 0, 5, 5),
                 pixel_to_nm_scaling=1.0,
+                grain_position_x_nm=5.0,
+                grain_position_y_nm=5.0,
                 filename="test",
             ),
             GrainCrop(
@@ -5844,7 +5952,7 @@ def test_graincrop_padding_setter(dummy_graincrop: GrainCrop) -> None:
                         [2.3, 2.4, 2.5, 2.6],
                     ]
                 ),
-                thresholds=None,
+                thresholds=[1.0],
                 threshold_idx=0,
                 mask=np.stack(
                     [
@@ -5875,9 +5983,11 @@ def test_graincrop_padding_setter(dummy_graincrop: GrainCrop) -> None:
                     ],
                     axis=-1,
                 ),
-                padding=2,
+                padding=(2, 2, 2, 2),
                 bbox=(0, 0, 5, 5),
                 pixel_to_nm_scaling=1.0,
+                grain_position_x_nm=5.0,
+                grain_position_y_nm=5.0,
                 filename="test",
             ),
             False,
@@ -5893,7 +6003,7 @@ def test_graincrop_padding_setter(dummy_graincrop: GrainCrop) -> None:
                         [2.3, 2.4, 2.5, 2.6],
                     ]
                 ),
-                thresholds=None,
+                thresholds=[1.0],
                 threshold_idx=0,
                 mask=np.stack(
                     [
@@ -5924,9 +6034,11 @@ def test_graincrop_padding_setter(dummy_graincrop: GrainCrop) -> None:
                     ],
                     axis=-1,
                 ),
-                padding=1,
+                padding=(1, 1, 1, 1),
                 bbox=(0, 0, 5, 5),
                 pixel_to_nm_scaling=1.0,
+                grain_position_x_nm=5.0,
+                grain_position_y_nm=5.0,
                 filename="test",
             ),
             GrainCrop(
@@ -5938,7 +6050,7 @@ def test_graincrop_padding_setter(dummy_graincrop: GrainCrop) -> None:
                         [2.3, 2.4, 2.5, 2.6],
                     ]
                 ),
-                thresholds=None,
+                thresholds=[1.0],
                 threshold_idx=0,
                 mask=np.stack(
                     [
@@ -5969,9 +6081,11 @@ def test_graincrop_padding_setter(dummy_graincrop: GrainCrop) -> None:
                     ],
                     axis=-1,
                 ),
-                padding=1,
+                padding=(1, 1, 1, 1),
                 bbox=(0, 0, 4, 4),
                 pixel_to_nm_scaling=1.0,
+                grain_position_x_nm=5.0,
+                grain_position_y_nm=5.0,
                 filename="test",
             ),
             False,
@@ -5987,7 +6101,7 @@ def test_graincrop_padding_setter(dummy_graincrop: GrainCrop) -> None:
                         [2.3, 2.4, 2.5, 2.6],
                     ]
                 ),
-                thresholds=None,
+                thresholds=[1.0],
                 threshold_idx=0,
                 mask=np.stack(
                     [
@@ -6018,9 +6132,11 @@ def test_graincrop_padding_setter(dummy_graincrop: GrainCrop) -> None:
                     ],
                     axis=-1,
                 ),
-                padding=1,
+                padding=(1, 1, 1, 1),
                 bbox=(0, 0, 5, 5),
                 pixel_to_nm_scaling=1.0,
+                grain_position_x_nm=5.0,
+                grain_position_y_nm=5.0,
                 filename="test",
             ),
             GrainCrop(
@@ -6032,7 +6148,7 @@ def test_graincrop_padding_setter(dummy_graincrop: GrainCrop) -> None:
                         [2.3, 2.4, 2.5, 2.6],
                     ]
                 ),
-                thresholds=None,
+                thresholds=[1.0],
                 threshold_idx=0,
                 mask=np.stack(
                     [
@@ -6063,9 +6179,11 @@ def test_graincrop_padding_setter(dummy_graincrop: GrainCrop) -> None:
                     ],
                     axis=-1,
                 ),
-                padding=1,
+                padding=(1, 1, 1, 1),
                 bbox=(0, 0, 5, 5),
                 pixel_to_nm_scaling=2.0,
+                grain_position_x_nm=5.0,
+                grain_position_y_nm=5.0,
                 filename="test",
             ),
             False,
@@ -6081,7 +6199,7 @@ def test_graincrop_padding_setter(dummy_graincrop: GrainCrop) -> None:
                         [2.3, 2.4, 2.5, 2.6],
                     ]
                 ),
-                thresholds=None,
+                thresholds=[1.0],
                 threshold_idx=0,
                 mask=np.stack(
                     [
@@ -6112,9 +6230,11 @@ def test_graincrop_padding_setter(dummy_graincrop: GrainCrop) -> None:
                     ],
                     axis=-1,
                 ),
-                padding=1,
+                padding=(1, 1, 1, 1),
                 bbox=(0, 0, 5, 5),
                 pixel_to_nm_scaling=1.0,
+                grain_position_x_nm=5.0,
+                grain_position_y_nm=5.0,
                 filename="test",
             ),
             GrainCrop(
@@ -6126,7 +6246,7 @@ def test_graincrop_padding_setter(dummy_graincrop: GrainCrop) -> None:
                         [2.3, 2.4, 2.5, 2.6],
                     ]
                 ),
-                thresholds=None,
+                thresholds=[1.0],
                 threshold_idx=0,
                 mask=np.stack(
                     [
@@ -6157,9 +6277,11 @@ def test_graincrop_padding_setter(dummy_graincrop: GrainCrop) -> None:
                     ],
                     axis=-1,
                 ),
-                padding=1,
+                padding=(1, 1, 1, 1),
                 bbox=(0, 0, 5, 5),
                 pixel_to_nm_scaling=1.0,
+                grain_position_x_nm=5.0,
+                grain_position_y_nm=5.0,
                 filename="wrong filename",
             ),
             False,
@@ -6175,9 +6297,9 @@ def test_graincrop_eq(graincrop_1: GrainCrop, graincrop_2: GrainCrop, expected_r
 def test_validate_full_mask_tensor_shape() -> None:
     """Test the validate_full_mask_tensor_shape function."""
     with pytest.raises(ValueError, match="Full mask tensor must be WxHxC with C >= 2 but has shape"):
-        validate_full_mask_tensor_shape(np.zeros((3, 3, 1)))
+        validate_full_mask_tensor_shape(np.zeros((3, 3, 1)).astype(bool))
 
-    assert validate_full_mask_tensor_shape(np.zeros((3, 3, 2))) is not None
+    assert validate_full_mask_tensor_shape(np.zeros((3, 3, 2)).astype(bool)) is not None
 
 
 @pytest.mark.parametrize(
@@ -6315,6 +6437,8 @@ def test_multi_class_thresholding(
     expected_grain_mask_tensor: npt.NDArray,
 ) -> None:
     """Test the multi_class_thresholding function."""
+    assert topostats_object.image is not None
+    assert topostats_object.filename is not None
     grain_mask_tensor = Grains.multi_class_thresholding(
         image=topostats_object.image,
         thresholds=thresholds,
