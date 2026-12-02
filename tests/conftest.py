@@ -525,6 +525,9 @@ def dummy_molecule_curvature_stats() -> MoleculeCurvatureStats:
         curvature_median=3.5,
         curvature_iqr=3,
         curvature_90th=5,
+        turn_in_distances_deg=np.array([45, 50, 30, 20, 10, 0]),
+        turn_in_distance_window_length_nm=2.0,
+        turn_in_distance_end_sampling_points=2,
     )
 
 
@@ -614,10 +617,12 @@ def dummy_graincrop(
         threshold_idx=0,
         image=image,
         mask=mask,
-        padding=2,
+        padding=(2, 2, 2, 2),
         bbox=(1, 1, 11, 11),
         pixel_to_nm_scaling=1.0,
-        thresholds=(1, 2),
+        grain_position_x_nm=5.0,
+        grain_position_y_nm=5.0,
+        thresholds=[1.0, 2.0],
         filename="dummy",
         stats={1: {0: {"centre_x": 5, "centre_y": 5}}},
         skeleton=dummy_skeleton,

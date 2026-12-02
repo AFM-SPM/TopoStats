@@ -1026,42 +1026,43 @@ def temp_construct_molecules(
     for _grain_id, grain in topostats_object.require_grain_crops().items():
         unique_grain_id = grain.unique_grain_id
         filename = grain.filename
-        if grain.ordered_trace.molecule_data is not None:
-            try:
-                for ordered_trace_molecule_id, ordered_trace_molecule in grain.ordered_trace.molecule_data.items():
-                    ordered_trace_coords_px = ordered_trace_molecule.ordered_coords
-                    assert ordered_trace_coords_px is not None
-                    ordered_trace_heights = ordered_trace_molecule.heights
-                    assert ordered_trace_heights is not None
-                    ordered_trace_distances = ordered_trace_molecule.distances
-                    assert ordered_trace_distances is not None
-                    ordered_trace_circular = ordered_trace_molecule.circular
-                    assert ordered_trace_circular is not None
-                    spline_coords_px = ordered_trace_molecule.splined_coords
-                    assert spline_coords_px is not None
-                    spline_heights = ordered_trace_molecule.splined_coords_heights
-                    assert spline_heights is not None
-                    spline_smoothed_heights = ordered_trace_molecule.splined_coords_smoothed_heights
-                    assert spline_smoothed_heights is not None
-                    circular = ordered_trace_molecule.circular
-                    assert circular is not None
-                    curvature_stats = ordered_trace_molecule.curvature_stats
+        if grain.ordered_trace is not None:
+            if grain.ordered_trace.molecule_data is not None:
+                try:
+                    for ordered_trace_molecule_id, ordered_trace_molecule in grain.ordered_trace.molecule_data.items():
+                        ordered_trace_coords_px = ordered_trace_molecule.ordered_coords
+                        assert ordered_trace_coords_px is not None
+                        ordered_trace_heights = ordered_trace_molecule.heights
+                        assert ordered_trace_heights is not None
+                        ordered_trace_distances = ordered_trace_molecule.distances
+                        assert ordered_trace_distances is not None
+                        ordered_trace_circular = ordered_trace_molecule.circular
+                        assert ordered_trace_circular is not None
+                        spline_coords_px = ordered_trace_molecule.splined_coords
+                        assert spline_coords_px is not None
+                        spline_heights = ordered_trace_molecule.splined_coords_heights
+                        assert spline_heights is not None
+                        spline_smoothed_heights = ordered_trace_molecule.splined_coords_smoothed_heights
+                        assert spline_smoothed_heights is not None
+                        circular = ordered_trace_molecule.circular
+                        assert circular is not None
+                        curvature_stats = ordered_trace_molecule.curvature_stats
 
-                    grain.molecules[ordered_trace_molecule_id] = MoleculeData(
-                        unique_grain_id=unique_grain_id,
-                        molecule_number=ordered_trace_molecule_id,
-                        pixel_to_nm_scaling=grain.pixel_to_nm_scaling,
-                        ordered_coords_px=ordered_trace_coords_px,
-                        ordered_coords_heights=ordered_trace_heights,
-                        spline_coords_px=spline_coords_px,
-                        spline_coords_heights=spline_heights,
-                        smoothed_spline_coords_heights=spline_smoothed_heights,
-                        curvature_data=curvature_stats,
-                        circular=circular,
-                    )
-            except Exception as e:
-                LOGGER.warning(f"Error loading {unique_grain_id} from image {filename}: {e} - skipping this grain.")
-                continue
+                        grain.molecules[ordered_trace_molecule_id] = MoleculeData(
+                            unique_grain_id=unique_grain_id,
+                            molecule_number=ordered_trace_molecule_id,
+                            pixel_to_nm_scaling=grain.pixel_to_nm_scaling,
+                            ordered_coords_px=ordered_trace_coords_px,
+                            ordered_coords_heights=ordered_trace_heights,
+                            spline_coords_px=spline_coords_px,
+                            spline_coords_heights=spline_heights,
+                            smoothed_spline_coords_heights=spline_smoothed_heights,
+                            curvature_data=curvature_stats,
+                            circular=circular,
+                        )
+                except Exception as e:
+                    LOGGER.warning(f"Error loading {unique_grain_id} from image {filename}: {e} - skipping this grain.")
+                    continue
 
 
 def run_defect_stats(
@@ -1203,7 +1204,9 @@ def process_scan(  # noqa: C901
     grain_zoom_in_config: dict,
     plotting_config: dict,
     output_dir: str | Path = "output",
-) -> tuple[str, pd.DataFrame, TopoStats, pd.DataFrame, pd.DataFrame, pd.DataFrame, pd.DataFrame, pd.DataFrame]:
+) -> tuple[
+    str, pd.DataFrame, TopoStats, pd.DataFrame, pd.DataFrame, pd.DataFrame, pd.DataFrame, pd.DataFrame, pd.DataFrame
+]:
     """
     Process a single image, filtering, finding grains and calculating their statistics.
 
@@ -1242,7 +1245,17 @@ def process_scan(  # noqa: C901
 
     Returns
     -------
-    tuple[str, pd.DataFrame, TopoStats, pd.DataFrame, pd.DataFrame, pd.DataFrame, pd.DataFrame, pd.DataFrame]
+    tuple[
+        str,
+        pd.DataFrame,
+        TopoStats,
+        pd.DataFrame,
+        pd.DataFrame,
+        pd.DataFrame,
+        pd.DataFrame,
+        pd.DataFrame,
+        pd.DataFrame
+    ]
         Tuple of ``filename``, grain statistics dataframe, ``TopoStats``, image statistics dataframe, disordered tracing
         dataframe, matched branch statistics dataframe, molecule statistics dataframe, and defect statistics dataframe.
     """
