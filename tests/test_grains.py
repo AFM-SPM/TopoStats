@@ -1090,8 +1090,11 @@ def test_find_grains_unet(
         topostats_object.config = default_config
         grains_object = Grains(
             topostats_object=topostats_object,
+            grain_crop_padding_method="pixels",
+            grain_crop_padding_pixels=1,
             unet_config={
                 "model_path": "dummy_model_path",
+                "model_type": "tensorflow",
                 "confidence": 0.5,
                 "model_input_shape": (None, 5, 5, 1),
                 "upper_norm_bound": 1.0,
@@ -1276,6 +1279,7 @@ def test_tidy_border_tensor(
             #     # Unet config
             {
                 "model_path": "dummy_model_path",
+                "model_type": "tensorflow",
                 "confidence": 0.5,
                 "model_input_shape": (None, 5, 5, 1),
                 "upper_norm_bound": 1.0,
@@ -1534,6 +1538,7 @@ def test_tidy_border_tensor(
             # U-Net config
             {
                 "model_path": "dummy_model_path",
+                "model_type": "tensorflow",
                 "confidence": 0.5,
                 "model_input_shape": (None, 5, 5, 1),
                 "upper_norm_bound": 1.0,
@@ -1831,7 +1836,7 @@ def test_flatten_multi_class_tensor(
                 ],
                 axis=-1,
             ),
-            {0: (0, 0, 3, 3), 1: (0, 2, 4, 6), 2: (0, 5, 5, 10)},
+            {0: ((0, 0, 3, 3), (1, 1, 1, 1)), 1: ((0, 2, 4, 6), (1, 1, 1, 1)), 2: ((0, 5, 5, 10), (1, 1, 1, 1))},
         )
     ],
 )
@@ -2250,7 +2255,7 @@ def test_keep_largest_labelled_region_classes(
                 ).astype(bool),
             ],
             [np.array([0, 0, 6, 7]), np.array([1, 3, 10, 10])],
-            1,
+            [(1, 1, 1, 1), (1, 1, 1, 1)],
         ),
     ],
 )
@@ -5488,7 +5493,7 @@ def test_graincrop_mask_setter_mask_dimensions_dont_match(dummy_graincrop: Grain
     [
         pytest.param(
             6,
-            [1, 1, 1, 1],
+            (1, 1, 1, 1),
             np.stack(
                 [
                     np.array(
@@ -5590,12 +5595,10 @@ def test_graincrop_mask_setter(
 
 def test_graincrop_padding_setter(dummy_graincrop: GrainCrop) -> None:
     """Test the GrainCrop class padding setter."""
-    with pytest.raises(ValueError, match="Padding must be an integer"):
+    with pytest.raises(ValueError, match="Padding must be a tuple of 4 integers, but is: a"):
         # Sylvia: need to find a way to get mypy to be able to ignore type errors
         # using type: ignore doesn't work, let me know if solution is found.
         dummy_graincrop.padding = "a"  # type: ignore
-    with pytest.raises(ValueError, match="Padding must be >= 1"):
-        dummy_graincrop.padding = [0, 0, 0, 0]  # type: ignore
 
 
 @pytest.mark.parametrize(

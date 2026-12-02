@@ -545,9 +545,7 @@ class GrainCrop:
             If the padding is not an integer or is less than 1.
         """
         if not isinstance(value, tuple) or not all(isinstance(i, int) for i in value) or len(value) != 4:
-            raise ValueError(f"Padding must be a tuple of 4 integers, but is {value}")
-        if any(i < 1 for i in value):
-            raise ValueError(f"Padding must be >= 1 for all values, but is {value}")
+            raise ValueError(f"Padding must be a tuple of 4 integers, but is: {value}")
         self._padding = value
 
     @property

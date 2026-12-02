@@ -201,7 +201,7 @@ class Grains:
     def __init__(
         self,
         topostats_object: TopoStats,
-        grain_crop_padding_method: Literal["pixels", "percentage"] = "percentage",
+        grain_crop_padding_method: Literal["pixels", "percentage"] = "pixels",
         grain_crop_padding_pixels: int = 1,
         grain_crop_padding_percentage: float = 0.2,
         unet_config: dict[str, str | int | float | tuple[int | None, int, int, int] | None] | None = None,
