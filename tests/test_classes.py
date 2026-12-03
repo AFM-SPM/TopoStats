@@ -118,8 +118,8 @@ def test_grain_crop_str(dummy_graincrop: GrainCrop) -> None:
         "image shape : (10, 10)\n"
         "skeleton shape : (10, 10)\n"
         "mask shape : (10, 10, 2)\n"
-        "padding : 2\n"
-        "thresholds : (1, 2)\n"
+        "padding : (2, 2, 2, 2)\n"
+        "thresholds : [1.0, 2.0]\n"
         "threshold method : None\n"
         "threshold index : 0\n"
         "bounding box coords : (1, 1, 11, 11)\n"
@@ -139,7 +139,9 @@ def test_grain_crop_str_without_skeleton_or_nodes() -> None:
         padding=(2, 2, 2, 2),
         bbox=(1, 1, 11, 11),
         pixel_to_nm_scaling=1.0,
-        thresholds=(1, 2),
+        grain_position_x_nm=5.0,
+        grain_position_y_nm=5.0,
+        thresholds=[1.0, 2.0],
         filename="dummy",
         threshold_idx=0,
     )
@@ -149,12 +151,12 @@ def test_grain_crop_str_without_skeleton_or_nodes() -> None:
         "skeleton shape : None\n"
         "mask shape : (10, 10, 2)\n"
         "padding : (2, 2, 2, 2)\n"
-        "thresholds : (1, 2)\n"
+        "thresholds : [1.0, 2.0]\n"
         "threshold method : None\n"
         "threshold index : 0\n"
         "bounding box coords : (1, 1, 11, 11)\n"
         "pixel to nm scaling : 1.0\n"
-        "number of nodes : None"
+        "number of nodes : 0"
     )
     assert str(grain_crop) == expected
 
