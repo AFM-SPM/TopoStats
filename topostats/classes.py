@@ -4,12 +4,15 @@ from __future__ import annotations
 
 import logging
 import re
+from copy import deepcopy
 from pathlib import Path
-from typing import Any
+from typing import Any, Literal
 
+import matplotlib.pyplot as plt
 import numpy as np
 import numpy.typing as npt
-from pydantic import ConfigDict
+from matplotlib.ticker import FuncFormatter
+from pydantic import BaseModel, ConfigDict, Field, computed_field, field_validator
 from pydantic.dataclasses import dataclass
 
 from topostats.logs.logs import LOGGER_NAME
@@ -25,6 +28,217 @@ LOGGER = logging.getLogger(LOGGER_NAME)
 # pylint: disable=too-many-lines
 # F811 - redefined-while-unused : we disable this as we want to have getter/setter methods for each attribute
 # ruff: noqa: F811
+
+
+class TopoStatsBaseModel(BaseModel):
+    """Base class for TopoStats classes."""
+
+    # Allow numpy arrays to be used as fields
+    model_config = ConfigDict(
+        arbitrary_types_allowed=True,
+    )
+
+
+class Defect(TopoStatsBaseModel):
+    """
+    A class to represent a defect in a trace.
+
+    Attributes
+    ----------
+    start_index : int
+        The index of the first point of the defect.
+    end_index : int
+        The index of the last point of the defect.
+    length_nm : float
+        The length of the defect in nanometres.
+    position_along_trace_nm : float
+        The position of the defect along the trace in nanometres.
+    total_turn_radians : tuple[float, float]
+        The total turn of the defect in radians, as a tuple of (total_left_turn, total_right_turn).
+    """
+
+    start_index: int
+    end_index: int
+    length_nm: float
+    position_along_trace_nm: float
+    total_turn_radians: tuple[float, float]
+    depth_nm: float
+    volume_nm3: float
+
+
+class Gap(TopoStatsBaseModel):
+    """
+    A class to represent a gap between defects in a trace.
+
+    Attributes
+    ----------
+    start_index : int
+        The index of the first point of the gap.
+    end_index : int
+        The index of the last point of the gap.
+    length_nm : float
+        The length of the gap in nanometres.
+    position_along_trace_nm : float
+        The position of the gap along the trace in nanometres.
+    total_turn_radians : tuple[float, float]
+        The total turn of the gap in radians, as a tuple of (total_left_turn, total_right_turn).
+    """
+
+    start_index: int
+    end_index: int
+    length_nm: float
+    position_along_trace_nm: float
+    total_turn_radians: tuple[float, float]
+    depth_nm: float
+    volume_nm3: float
+
+
+class OrderedDefectGapList(TopoStatsBaseModel):
+    """A class to represent an ordered list of defects and gaps in a trace."""
+
+    defect_gap_list: list[Defect | Gap] = Field(default_factory=list)
+
+    def sort_defect_gap_list(self) -> None:
+        """Sort the defect_gap_list by start_index."""
+        self.defect_gap_list.sort(key=lambda x: x.start_index)
+
+    def model_post_init(self, __context: Any) -> None:
+        """Ensure that the defect_gap_list is ordered by start_index."""
+        self.sort_defect_gap_list()
+
+    @field_validator("defect_gap_list", mode="before")
+    def _copy_defect_gap_list(cls, v: list[Defect | Gap]) -> list[Defect | Gap]:
+        """Make a deep copy of the defect_gap_list to ensure the original isn't edited."""
+        return deepcopy(v)
+
+    def add_item(self, item: Defect | Gap) -> None:
+        """Add a defect or gap to the defect_gap_list and sort it."""
+        self.defect_gap_list.append(item)
+        self.sort_defect_gap_list()
+
+    def __eq__(self, other: object) -> bool:
+        """Check if two OrderedDefectGapList instances are equal, with floating point tolerance."""
+        if not isinstance(other, OrderedDefectGapList):
+            return False
+
+        if len(self.defect_gap_list) != len(other.defect_gap_list):
+            return False
+
+        # compare each item with floating point tolerance
+        for self_item, other_item in zip(self.defect_gap_list, other.defect_gap_list):
+            if not isinstance(self_item, type(other_item)):
+                return False
+
+            # Check if start and end indices are equal
+            if self_item.start_index != other_item.start_index or self_item.end_index != other_item.end_index:
+                return False
+
+            # Lengths approximately equal
+            if not np.isclose(self_item.length_nm, other_item.length_nm, atol=1e-6):
+                return False
+
+            # position along trace
+            if not np.isclose(self_item.position_along_trace_nm, other_item.position_along_trace_nm, atol=1e-6):
+                return False
+
+            # total turn radians
+            if not (
+                np.isclose(self_item.total_turn_radians[0], other_item.total_turn_radians[0], atol=1e-6)
+                and np.isclose(self_item.total_turn_radians[1], other_item.total_turn_radians[1], atol=1e-6)
+            ):
+                return False
+
+        return True
+
+
+class MoleculeDefectData(TopoStatsBaseModel):
+    """Data object to hold defect and gap data for a molecule."""
+
+    ordered_defects_and_gaps: OrderedDefectGapList
+
+    @computed_field
+    @property
+    def num_defects(self) -> int:
+        """Calculate the number of defects."""
+        return sum(isinstance(item, Defect) for item in self.ordered_defects_and_gaps.defect_gap_list)
+
+    @computed_field
+    @property
+    def num_gaps(self) -> int:
+        """Calculate the number of gaps."""
+        return sum(isinstance(item, Gap) for item in self.ordered_defects_and_gaps.defect_gap_list)
+
+    @computed_field
+    @property
+    def defect_lengths_nm(self) -> list[float]:
+        """Get a list of the lengths of the defects in nanometres."""
+        return [
+            defect_or_gap.length_nm
+            for defect_or_gap in self.ordered_defects_and_gaps.defect_gap_list
+            if isinstance(defect_or_gap, Defect)
+        ]
+
+
+class MoleculeData(TopoStatsBaseModel):
+    """Data obbject to hold data and statistics pertaining to molecules."""
+
+    molecule_number: int
+    ordered_coords_heights: npt.NDArray[np.float64]
+    spline_coords_heights: npt.NDArray[np.float64]
+    spline_coords_px: npt.NDArray[np.float64]
+    ordered_coords_px: npt.NDArray[np.float64]
+    curvature_data: MoleculeCurvatureStats | None = None
+    pixel_to_nm_scaling: float
+    unique_grain_id: str
+    curvature_defect_data: MoleculeDefectData | None = None
+    height_defect_data: MoleculeDefectData | None = None
+    smoothed_spline_coords_heights: npt.NDArray[np.float64] | None = None
+    circular: bool
+
+    @computed_field
+    @property
+    def spline_coords_nm(self) -> npt.NDArray[np.float64]:
+        """Get the spline coordinates in nanometres."""
+        return self.spline_coords_px * self.pixel_to_nm_scaling
+
+    @computed_field
+    @property
+    def distances_between_points_nm(self) -> npt.NDArray[np.float64]:
+        """Get the distances between points in nanometres."""
+        distances_nm: list[float] = []
+        for index in range(len(self.spline_coords_nm)):
+            if index == 0:
+                if not self.circular:
+                    distances_nm.append(0.0)
+                    continue
+            point = self.spline_coords_nm[index]
+            previous_point = self.spline_coords_nm[index - 1]
+            distance_nm = float(np.linalg.norm(point - previous_point))
+            distances_nm.append(distance_nm)
+        return np.array(distances_nm)
+
+    @computed_field
+    @property
+    def cumulative_distances_between_points_nm(self) -> npt.NDArray[np.float64]:
+        """Get the cumulative distances between points in nanometres."""
+        return np.cumsum(self.distances_between_points_nm)
+
+
+@dataclass
+class GrainQAResult:
+    """
+    Dataclass for storing the results of grain QA.
+
+    Attributes
+    ----------
+    status : Literal["pass", "fail", "not_run"]
+        The status of the grain QA.
+    reason : str
+        The reason for the grain QA result.
+    """
+
+    status: Literal["pass", "fail", "not_run"] = "not_run"
+    reason: str = ""
 
 
 class GrainCrop:
@@ -72,6 +286,8 @@ class GrainCrop:
         padding: tuple[int, int, int, int],
         bbox: tuple[int, int, int, int],
         pixel_to_nm_scaling: float,
+        grain_position_x_nm: float,
+        grain_position_y_nm: float,
         thresholds: list[float],
         filename: str,
         threshold_idx: int,
@@ -82,6 +298,7 @@ class GrainCrop:
         nodes: dict[str, Node] | None = None,
         ordered_trace: OrderedTrace | None = None,
         threshold_method: str | None = None,
+        molecules: dict[int, MoleculeData] | None = None,
     ):
         """
         Initialise the class.
@@ -98,6 +315,10 @@ class GrainCrop:
             Bounding box of the crop including padding.
         pixel_to_nm_scaling : float
             Pixel to nanometre scaling factor for the crop.
+        grain_position_x_nm : float
+            The x-coordinate of the grain's position in nanometres.
+        grain_position_y_nm : float
+            The y-coordinate of the grian's position in nanometres.
         thresholds : list[float]
             A list of thresholds used to identify the grain.
         filename : str
@@ -118,7 +339,15 @@ class GrainCrop:
             An ordered trace for the grain.
         threshold_method : str
             Threshold method used to find grains.
+        molecules : dict[int, Molecule] | None
+            A collection of Molecule objects for this grain.
         """
+        self.grain_position_x_nm = grain_position_x_nm
+        self.grain_position_y_nm = grain_position_y_nm
+        centroid_rounded_to_nearest_5nm = (round(grain_position_x_nm / 5) * 5, round(grain_position_y_nm / 5) * 5)
+        self.unique_grain_id = (
+            f"{filename}_{int(centroid_rounded_to_nearest_5nm[0])}_x_{int(centroid_rounded_to_nearest_5nm[1])}_y"
+        )
         self.padding = padding
         self.image = image
         # This part of the constructor must go after padding since the setter
@@ -133,9 +362,14 @@ class GrainCrop:
         self.skeleton: npt.NDArray[np.bool_] | None = skeleton
         self.convolved_skeleton: npt.NDArray[np.int32] | None = convolved_skeleton
         self.disordered_trace: DisorderedTrace | None = disordered_trace
-        self.nodes: dict[int, Node] | None = nodes
+        if nodes is None:
+            self.nodes = {}
+        else:
+            self.nodes: dict[str, Node] = nodes
         self.ordered_trace: OrderedTrace | None = ordered_trace
         self.threshold_method: str | None = threshold_method
+        self.molecules = {} if molecules is None else molecules
+        self.grain_qa_result: GrainQAResult = GrainQAResult()
 
     def __eq__(self, other: object) -> bool:
         """
@@ -311,9 +545,7 @@ class GrainCrop:
             If the padding is not an integer or is less than 1.
         """
         if not isinstance(value, tuple) or not all(isinstance(i, int) for i in value) or len(value) != 4:
-            raise ValueError(f"Padding must be a tuple of 4 integers, but is {value}")
-        if any(i < 1 for i in value):
-            raise ValueError(f"Padding must be >= 1 for all values, but is {value}")
+            raise ValueError(f"Padding must be a tuple of 4 integers, but is: {value}")
         self._padding = value
 
     @property
@@ -508,7 +740,7 @@ class GrainCrop:
         return self._nodes
 
     @nodes.setter
-    def nodes(self, value: Node) -> None:
+    def nodes(self, value: dict[int, Node]) -> None:
         """
         Setter for the ``nodes`` attribute.
 
@@ -591,6 +823,24 @@ class GrainCrop:
         """
         self._threshold_idx = value
 
+    @property
+    def molecules(self) -> dict[int, MoleculeData]:
+        """
+        Getter for the ``molecules`` attribute.
+
+        Returns
+        -------
+        dict[int, Molecule]
+            Dictionary of molecules for this grain.
+        """
+        if self._molecules is None:
+            raise ValueError(f"Grain {self.unique_grain_id} : molecules is None.")
+        return self._molecules
+
+    @molecules.setter
+    def molecules(self, value: dict[int, MoleculeData] | None) -> None:
+        self._molecules = value
+
     def debug_locate_difference(self, other: object) -> None:  # noqa: C901 # pylint: disable=too-many-branches
         """
         Debug function to find the culprit when two GrainCrop objects are not equal.
@@ -654,6 +904,131 @@ class GrainCrop:
                 f" other.threshold_idx : {other.threshold_idx}"
             )
         LOGGER.info("Cannot find difference between graincrops")
+
+    def plot(  # noqa: C901
+        self,
+        mask_alpha: float = 0.3,
+        linemode: Literal["smoothed_trace", "curvature", "turn_in_distance_deg", "none"] = "none",
+        linewidth: float = 1.0,
+        save_path: Path | None = None,
+        figsize: tuple[float, float] = (10, 10),
+        show: bool = False,
+        cmap: plt.Colormap | None = None,
+        vmin: float | None = None,
+        vmax: float | None = None,
+        curvature_norm_bounds: tuple[float, float] = (0.0, 0.1),
+        turn_in_distance_norm_bounds_deg: tuple[float, float] = (0.0, 100.0),
+        title: str = "",
+        subtitle: str = "",
+    ) -> None:
+        """
+        Plot the grain crop with optional overlays.
+
+        Parameters
+        ----------
+        mask_alpha : float, optional
+            Alpha value for the mask overlay.
+        linemode : str, optional
+            Mode for line plotting.
+        linewidth : float, optional
+            Width of the lines in the plot.
+        save_path : Path, optional
+            Path to save the plot.
+        show : bool, optional
+            Whether to show the plot.
+        title : str, optional
+            Title for the plot.
+        """
+
+        def tick_px_to_nm_formatter(pixels: float, pos) -> str:
+            """Format tick labels from pixels to nanometres."""
+            return f"{pixels * self.pixel_to_nm_scaling:.0f}"
+
+        fig, ax = plt.subplots(figsize=figsize)
+        ax.imshow(self.image, cmap=cmap, vmin=vmin, vmax=vmax)
+        ax.imshow(self.mask[:, :, 1], alpha=mask_alpha)
+        if linemode == "smoothed_trace":
+            if self.ordered_trace is not None:
+                if self.ordered_trace.molecule_data is not None:
+                    for _molecule_number, molecule in self.ordered_trace.molecule_data.items():
+                        smoothed_coords = molecule.splined_coords
+                        if smoothed_coords is not None:
+                            ax.plot(smoothed_coords[:, 1], smoothed_coords[:, 0], linewidth=linewidth)
+                            if molecule.circular:
+                                # plot the first point again to close the loop
+                                ax.plot(
+                                    [smoothed_coords[-1, 1], smoothed_coords[0, 1]],
+                                    [smoothed_coords[-1, 0], smoothed_coords[0, 0]],
+                                    linewidth=linewidth,
+                                )
+        elif linemode == "curvature":
+            if self.ordered_trace is not None:
+                if self.ordered_trace.molecule_data is not None:
+                    for _molecule_number, molecule in self.ordered_trace.molecule_data.items():
+                        if molecule.curvature_stats is not None:
+                            curvatures = molecule.curvature_stats.curvatures
+                            smoothed_coords = molecule.splined_coords
+                            if smoothed_coords is not None:
+                                curvature_absolute = np.abs(curvatures)
+                                curvature_values_clipped = np.clip(
+                                    curvature_absolute, curvature_norm_bounds[0], curvature_norm_bounds[1]
+                                )
+                                curvature_values_normalised = (curvature_values_clipped - curvature_norm_bounds[0]) / (
+                                    curvature_norm_bounds[1] - curvature_norm_bounds[0]
+                                )
+                                for index, point in enumerate(smoothed_coords):
+                                    colour = plt.cm.Blues(curvature_values_normalised[index])
+                                    if index > 0:
+                                        previous_point = smoothed_coords[index - 1]
+                                        ax.plot(
+                                            [previous_point[1], point[1]],
+                                            [previous_point[0], point[0]],
+                                            color=colour,
+                                            linewidth=linewidth,
+                                        )
+        elif linemode == "turn_in_distance_deg":
+            for _molecule_number, molecule in self.molecules.items():
+                if molecule.curvature_data is not None:
+                    if molecule.curvature_data.turn_in_distances_deg is not None:
+                        smoothed_coords_px = molecule.spline_coords_px
+                        turn_in_distances_deg = molecule.curvature_data.turn_in_distances_deg
+                        turn_in_distances_clipped = np.clip(
+                            turn_in_distances_deg,
+                            turn_in_distance_norm_bounds_deg[0],
+                            turn_in_distance_norm_bounds_deg[1],
+                        )
+                        turn_in_distances_normalised = (
+                            turn_in_distances_clipped - turn_in_distance_norm_bounds_deg[0]
+                        ) / (turn_in_distance_norm_bounds_deg[1] - turn_in_distance_norm_bounds_deg[0])
+                        for index, point in enumerate(smoothed_coords_px):
+                            colour = plt.cm.Reds(turn_in_distances_normalised[index])
+                            if index > 0:
+                                previous_point = smoothed_coords_px[index - 1]
+                                ax.plot(
+                                    [previous_point[1], point[1]],
+                                    [previous_point[0], point[0]],
+                                    color=colour,
+                                    linewidth=linewidth,
+                                )
+
+        ax.xaxis.set_major_formatter(FuncFormatter(tick_px_to_nm_formatter))
+        ax.set_xlabel("nm")
+        ax.yaxis.set_major_formatter(FuncFormatter(tick_px_to_nm_formatter))
+        ax.set_ylabel("nm")
+        # add a new line to the title every 50 characters
+        if len(title) > 50:
+            split_title = ""
+            for i in range(0, len(title), 50):
+                split_title += title[i : i + 50] + "\n"
+            title = split_title
+        ax.set_title(title, wrap=True)
+        fig.tight_layout()
+        if save_path is not None:
+            plt.savefig(save_path)
+        if show:
+            plt.show()
+        else:
+            plt.close()
 
 
 def validate_full_mask_tensor_shape(array: npt.NDArray[np.bool_]) -> npt.NDArray[np.bool_]:
@@ -1168,6 +1543,10 @@ class Molecule:
         Ordered coordinates for the molecule.
     splined_coords : npt.NDArray, optional
         Smoothed (aka splined) coordinates for the molecule.
+    splined_coords_heights : npt.NDArray[np.float64]
+        Height values for the splined coords.
+    splined_coords_smoothed_heights : npt.NDArray[np.float64]
+        Smoothed height values for the splined coords.
     contour_length : float
         Length of the molecule.
     end_to_end_distance : float
@@ -1190,6 +1569,8 @@ class Molecule:
     topology_flip: Any | None = None
     ordered_coords: npt.NDArray | None = None
     splined_coords: npt.NDArray | None = None
+    splined_coords_heights: npt.NDArray | None = None
+    splined_coords_smoothed_heights: npt.NDArray | None = None
     contour_length: float | None = None
     end_to_end_distance: float | None = None
     heights: npt.NDArray | None = None
@@ -1294,6 +1675,10 @@ class MoleculeCurvatureStats:
 
     curvatures : npt.NDArray[np.float64]
         The curvatures for each point along the trace. (1/nm).
+    turn_in_distances_deg : npt.NDArray[np.float64]
+        Alternative measure of curvature defined by the angle subtended in a certain length of trace.
+    turn_in_distances_window_length_nm : float
+        The window length in nanometres for turn-in-distance measurements.
     is_circular : bool
         Whether the molecule is circular or not.
     num_turns : int
@@ -1319,6 +1704,8 @@ class MoleculeCurvatureStats:
     """
 
     curvatures: npt.NDArray[np.float64]
+    turn_in_distances_deg: npt.NDArray[np.float64]
+    turn_in_distance_window_length_nm: float
     is_circular: bool
     num_turns: int
     curvature_mean: float
@@ -1330,6 +1717,9 @@ class MoleculeCurvatureStats:
     curvature_median: float
     curvature_iqr: float
     curvature_90th: float
+    turn_in_distances_deg: npt.NDArray[np.float64]
+    turn_in_distance_window_length_nm: float
+    turn_in_distance_end_sampling_points: int
 
     def __eq__(self, other: object) -> bool:
         """

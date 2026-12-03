@@ -11,13 +11,14 @@ from art import tprint
 
 from topostats import TOPOSTATS_BASE_VERSION, TOPOSTATS_COMMIT
 from topostats.array_manipulation import re_crop_grain_image_and_mask_to_set_size_nm
-from topostats.classes import TopoStats
+from topostats.classes import Defect, MoleculeData, TopoStats
 from topostats.filters import Filters
 from topostats.grains import Grains
 from topostats.grainstats import GrainStats
 from topostats.io import get_out_path, save_topostats_file
 from topostats.logs.logs import LOGGER_NAME
 from topostats.measure.curvature import calculate_curvature_stats_image
+from topostats.measure.defects import find_curvature_defects, find_height_defects
 from topostats.plotting import plot_crossing_linetrace_halfmax
 from topostats.plottingfuncs import (
     Images,
@@ -685,10 +686,6 @@ def run_ordered_tracing(  # noqa: C901
         else:
             if plotting_config["run"]:
                 try:
-                    plotting_config["plot_dict"]["ordered_traces"][
-                        "core_set"
-                    ] = True  # fudge around core having own cmap
-                    # ns-rse 2025-11-27 : What is being plotted here?
                     # ns-rse 2026-01-05 : fudge to get round filenames
                     _filename = plotting_config["plot_dict"]["ordered_traces"].pop("filename")
                     Images(
@@ -968,6 +965,185 @@ def run_curvature_stats(
     return
 
 
+def run_grain_qa(  # noqa: C901
+    topostats_object: TopoStats,
+    grain_qa_config: dict,
+) -> None:
+    """
+    Run QA checks on grains and flag good or bad.
+
+    Parameters
+    ----------
+    topostats_object : TopoStats
+        TopoStats object for processing, should have had grain detection performed first.
+    grain_qa_config : dict
+        Dictionary configuration for running the QA stage.
+    """
+    qa_method: str = grain_qa_config["qa_method"]
+    minimum = grain_qa_config["min"]
+    maximum = grain_qa_config["max"]
+    assert isinstance(qa_method, str)
+    if grain_qa_config["run"]:
+        LOGGER.info(f"[{topostats_object.filename}] : *** Grain QA ***")
+        for _grain_number, grain_crop in topostats_object.require_grain_crops().items():
+            if qa_method == "total_contour_length":
+                total_contour_length = None
+                for class_index, class_stats in grain_crop.stats.items():
+                    for molecule_index, _ in class_stats.items():
+                        if grain_crop.stats[class_index][molecule_index].get("total_contour_length") is not None:
+                            total_contour_length = grain_crop.stats[class_index][molecule_index]["total_contour_length"]
+                            break
+                if total_contour_length is not None:
+                    failed = False
+                    if minimum is not None:
+                        if total_contour_length < minimum:
+                            grain_crop.grain_qa_result.status = "fail"
+                            grain_crop.grain_qa_result.reason = grain_crop.grain_qa_result.reason + (
+                                f"  total contour length {total_contour_length} < minimum {minimum}"
+                            )
+                            failed = True
+                    if maximum is not None:
+                        if total_contour_length > maximum:
+                            grain_crop.grain_qa_result.status = "fail"
+                            grain_crop.grain_qa_result.reason = grain_crop.grain_qa_result.reason + (
+                                f"  total contour length {total_contour_length} > maximum {maximum}"
+                            )
+                            failed = True
+                    if not failed:
+                        grain_crop.grain_qa_result.status = "pass"
+                        grain_crop.grain_qa_result.reason = "total contour length within bounds"
+                else:
+                    grain_crop.grain_qa_result.status = "fail"
+                    grain_crop.grain_qa_result.reason = "total contour length not found"
+            else:
+                raise ValueError(f"Unknown QA method: {qa_method}")
+
+
+def temp_construct_molecules(
+    topostats_object: TopoStats,
+) -> None:
+    """Temporary compatibility function for creating molecule objects in grains."""
+    for _grain_id, grain in topostats_object.require_grain_crops().items():
+        unique_grain_id = grain.unique_grain_id
+        filename = grain.filename
+        if grain.ordered_trace is not None:
+            if grain.ordered_trace.molecule_data is not None:
+                try:
+                    for ordered_trace_molecule_id, ordered_trace_molecule in grain.ordered_trace.molecule_data.items():
+                        ordered_trace_coords_px = ordered_trace_molecule.ordered_coords
+                        assert ordered_trace_coords_px is not None
+                        ordered_trace_heights = ordered_trace_molecule.heights
+                        assert ordered_trace_heights is not None
+                        ordered_trace_distances = ordered_trace_molecule.distances
+                        assert ordered_trace_distances is not None
+                        ordered_trace_circular = ordered_trace_molecule.circular
+                        assert ordered_trace_circular is not None
+                        spline_coords_px = ordered_trace_molecule.splined_coords
+                        assert spline_coords_px is not None
+                        spline_heights = ordered_trace_molecule.splined_coords_heights
+                        assert spline_heights is not None
+                        spline_smoothed_heights = ordered_trace_molecule.splined_coords_smoothed_heights
+                        assert spline_smoothed_heights is not None
+                        circular = ordered_trace_molecule.circular
+                        assert circular is not None
+                        curvature_stats = ordered_trace_molecule.curvature_stats
+
+                        grain.molecules[ordered_trace_molecule_id] = MoleculeData(
+                            unique_grain_id=unique_grain_id,
+                            molecule_number=ordered_trace_molecule_id,
+                            pixel_to_nm_scaling=grain.pixel_to_nm_scaling,
+                            ordered_coords_px=ordered_trace_coords_px,
+                            ordered_coords_heights=ordered_trace_heights,
+                            spline_coords_px=spline_coords_px,
+                            spline_coords_heights=spline_heights,
+                            smoothed_spline_coords_heights=spline_smoothed_heights,
+                            curvature_data=curvature_stats,
+                            circular=circular,
+                        )
+                except Exception as e:
+                    LOGGER.warning(f"Error loading {unique_grain_id} from image {filename}: {e} - skipping this grain.")
+                    continue
+
+
+def run_defect_stats(
+    topostats_object: TopoStats,
+    defects_config: dict,
+) -> None:
+    """Run defect stats."""
+    if defects_config["run"]:
+        defects_config.pop("run")
+        find_height_defects(
+            topostats_object=topostats_object,
+            height_defect_method=defects_config["height_defect_method"],
+            height_threshold_iqr_multiplier=defects_config["height_threshold_iqr_multiplier"],
+            height_threshold_absolute_nm=defects_config["height_threshold_absolute_nm"],
+            height_threshold_percentage_of_median=defects_config["height_threshold_percentage_of_median"],
+            connect_close_defect_threshold_nm=defects_config["connect_close_defect_threshold_nm"],
+            minimum_defect_length_nm=defects_config["height_defect_minimum_length_nm"],
+        )
+        find_curvature_defects(
+            topostats_object,
+            curvature_defect_method=defects_config["curvature_defect_method"],
+            curvature_threshold_iqr_multiplier=defects_config["curvature_threshold_iqr_multiplier"],
+            curvature_threshold_absolute_pernm=defects_config["curvature_threshold_absolute_pernm"],
+            curvature_turn_in_distance_turn_threshold_deg=defects_config[
+                "curvature_turn_in_distance_turn_threshold_deg"
+            ],
+            connect_close_defect_threshold_nm=defects_config["connect_close_defect_threshold_nm"],
+            minimum_defect_length_nm=defects_config["curvature_defect_minimum_length_nm"],
+        )
+
+
+def plot_grains(
+    topostats_object: TopoStats,
+    core_out_path: Path,
+    plotting_config: dict,
+    grain_zoom_in_config: dict,
+) -> None:
+    """
+    Plot grain crop images with optional overlays in folders based on whether they pass QA.
+
+    Parameters
+    ----------
+    topostats_object : TopoStats
+        TopoStats object, should have had grain detection performed first.
+    core_out_path : Path
+        Base path to place the QA folders.
+    plotting_config : dict
+        Dictionary configuration for plotting images.
+    grain_zoom_in_config : dict
+        Dictionary configuration for plotting grain zoom-ins.
+    """
+    if grain_zoom_in_config["run"]:
+        LOGGER.info(f"[{topostats_object.filename}] : *** Plotting Grains ***")
+        for _grain_number, grain_crop in topostats_object.require_grain_crops().items():
+            if grain_crop.grain_qa_result.status == "not_run":
+                save_dir = core_out_path / "QA" / "not_run"
+                title = grain_crop.unique_grain_id
+            elif grain_crop.grain_qa_result.status == "pass":
+                save_dir = core_out_path / "QA" / "pass"
+                title = grain_crop.unique_grain_id + "\nPASS"
+            elif grain_crop.grain_qa_result.status == "fail":
+                save_dir = core_out_path / "QA" / "fail"
+                title = grain_crop.unique_grain_id + "\nFAIL\n" + grain_crop.grain_qa_result.reason
+            else:
+                raise ValueError(f"Unknown grain QA result: {grain_crop.grain_qa_result.status}")
+            if grain_zoom_in_config["title"] is not None:
+                # Override title
+                title = grain_zoom_in_config["title"]
+            save_dir.mkdir(exist_ok=True, parents=True)
+            save_path = save_dir / f"{grain_crop.unique_grain_id}.png"
+            grain_crop.plot(
+                linemode=grain_zoom_in_config["linemode"],
+                vmin=plotting_config["zrange"][0],
+                vmax=plotting_config["zrange"][1],
+                curvature_norm_bounds=grain_zoom_in_config["curvature_norm_bounds"],
+                save_path=save_path,
+                show=False,
+                title=title,
+            )
+
+
 def get_out_paths(
     image_path: Path, base_dir: Path, output_dir: Path, filename: str, plotting_config: dict, grain_dirs: bool = True
 ):
@@ -1023,9 +1199,21 @@ def process_scan(  # noqa: C901
     ordered_tracing_config: dict,
     splining_config: dict,
     curvature_config: dict,
+    defects_config: dict,
+    grain_qa_config: dict,
+    grain_zoom_in_config: dict,
     plotting_config: dict,
     output_dir: str | Path = "output",
-) -> tuple[str, pd.DataFrame, TopoStats, pd.DataFrame, pd.DataFrame, pd.DataFrame, pd.DataFrame]:
+) -> tuple[
+    str,
+    pd.DataFrame | None,
+    TopoStats,
+    pd.DataFrame | None,
+    pd.DataFrame | None,
+    pd.DataFrame | None,
+    pd.DataFrame | None,
+    pd.DataFrame | None,
+]:
     """
     Process a single image, filtering, finding grains and calculating their statistics.
 
@@ -1052,6 +1240,10 @@ def process_scan(  # noqa: C901
         Dictionary of configuration options for running the splining stage.
     curvature_config : dict
         Dictionary of configuration options for running the curvature stats stage.
+    defects_config : dict
+        Dictionary of configuration options for running the defect finding stage.
+    grain_qa_config : dict
+        Dictionary of configuration options for running QA on grains.
     plotting_config : dict
         Dictionary of configuration options for plotting figures.
     output_dir : str | Path
@@ -1060,11 +1252,21 @@ def process_scan(  # noqa: C901
 
     Returns
     -------
-    tuple[str, pd.DataFrame, TopoStats, pd.DataFrame, pd.DataFrame, pd.DataFrame, pd.DataFrame]
+    tuple[
+        str,
+        pd.DataFrame,
+        TopoStats,
+        pd.DataFrame,
+        pd.DataFrame,
+        pd.DataFrame,
+        pd.DataFrame,
+        pd.DataFrame,
+    ]
         Tuple of ``filename``, grain statistics dataframe, ``TopoStats``, image statistics dataframe, disordered tracing
-        dataframe, matched branch statistics dataframe and molecule statistics dataframe.
+        dataframe, matched branch statistics dataframe, molecule statistics dataframe, and defect statistics dataframe.
     """
     # Setup configuration, we use that from the topostats_object.config if not explicitly given an option
+    assert topostats_object.config is not None
     config = topostats_object.config.copy()
     base_dir = Path(config["base_dir"] if base_dir is None else base_dir)
     filter_config = config["filter"] if filter_config is None else filter_config
@@ -1077,6 +1279,7 @@ def process_scan(  # noqa: C901
     ordered_tracing_config = config["ordered_tracing"] if ordered_tracing_config is None else ordered_tracing_config
     splining_config = config["splining"] if splining_config is None else splining_config
     curvature_config = config["curvature"] if curvature_config is None else curvature_config
+    defects_config = config["defects"] if defects_config is None else defects_config
     plotting_config = config["plotting"].copy() if plotting_config is None else plotting_config
     output_dir = Path(config["output_dir"] if output_dir is None else output_dir)
 
@@ -1161,13 +1364,34 @@ def process_scan(  # noqa: C901
             plotting_config=plotting_config,
         )
 
+        temp_construct_molecules(
+            topostats_object=topostats_object,
+        )
+
+        run_defect_stats(
+            topostats_object=topostats_object,
+            defects_config=defects_config,
+        )
+
+        run_grain_qa(
+            topostats_object=topostats_object,
+            grain_qa_config=grain_qa_config,
+        )
+
+        plot_grains(
+            topostats_object=topostats_object,
+            core_out_path=core_out_path,
+            grain_zoom_in_config=grain_zoom_in_config,
+            plotting_config=plotting_config,
+        )
+
     else:
         LOGGER.warning(f"[{topostats_object.filename}] : No grains found, skipping grainstats and tracing stages.")
 
     LOGGER.info(f"[{topostats_object.filename}] : *** Image Statistics ***")
     # Image Statistics
     image_stats_df = pd.DataFrame([topostats_object.calculate_image_statistics()])
-    image_stats_df.set_index("image", inplace=True)
+    image_stats_df = image_stats_df.set_index("image")
     # Collate molecule and disordered tracing statistics
     if topostats_object.grain_crops is not None and len(topostats_object.grain_crops) > 0:
         molecule_stats = {}
@@ -1181,14 +1405,7 @@ def process_scan(  # noqa: C901
         # Saving to a dictionary which we then flatten
         for grain_number, grain_crop in topostats_object.grain_crops.items():
             if grain_crop.disordered_trace is not None:
-                dis_trace = grain_crop.disordered_trace
-                disordered_tracing_stats[grain_number] = dis_trace.stats
-                disordered_traces[grain_number] = {
-                    "grain_endpoints": dis_trace.grain_endpoints,
-                    "grain_junctions": dis_trace.grain_junctions,
-                    "total_branch_length": dis_trace.total_branch_length,
-                    "grain_width_mean": dis_trace.grain_width_mean,
-                }
+                disordered_tracing_stats[grain_number] = grain_crop.disordered_trace.stats
             if grain_crop.ordered_trace is not None and grain_crop.ordered_trace.molecule_data is not None:
                 molecule_stats[grain_number] = grain_crop.ordered_trace.collate_molecule_statistics()
         # Molecule Statistics - convert nested dictionary to DataFrame
@@ -1202,7 +1419,7 @@ def process_scan(  # noqa: C901
                 orient="index",
             )
             molecule_stats_df.index.set_names(["grain_number", "molecule_number"], inplace=True)
-            molecule_stats_df.reset_index(inplace=True)
+            molecule_stats_df = molecule_stats_df.reset_index()
             molecule_stats_df["image"] = topostats_object.filename
             molecule_stats_df["basename"] = str(Path(topostats_object.img_path).parent)
         else:
@@ -1237,6 +1454,52 @@ def process_scan(  # noqa: C901
         # ...but if everything has failed though we have an empty dataframe, instead return None
         if matched_branch_df.shape == (0, 0):
             matched_branch_df = None
+
+        # Defect statistics
+        defect_stats = []
+        for grain_number, grain_crop in topostats_object.require_grain_crops().items():
+            for molecule_number, molecule in grain_crop.molecules.items():
+                if molecule.height_defect_data is not None:
+                    for defect_or_gap in molecule.height_defect_data.ordered_defects_and_gaps.defect_gap_list:
+                        if isinstance(defect_or_gap, Defect):
+                            defect = defect_or_gap
+                            defect_stats.append(
+                                {
+                                    "image": topostats_object.filename,
+                                    "grain_number": grain_number,
+                                    "unique_grain_id": grain_crop.unique_grain_id,
+                                    "molecule_number": molecule_number,
+                                    "defect_type": "height",
+                                    "defect_length_nm": defect.length_nm,
+                                    "defect_depth_nm": defect.depth_nm,
+                                    "defect_volume_nm3": defect.volume_nm3,
+                                    "defect_start_position_along_trace_nm": defect.position_along_trace_nm,
+                                    "defect_total_turn_radians": defect.total_turn_radians,
+                                }
+                            )
+                if molecule.curvature_defect_data is not None:
+                    for defect_or_gap in molecule.curvature_defect_data.ordered_defects_and_gaps.defect_gap_list:
+                        if isinstance(defect_or_gap, Defect):
+                            defect = defect_or_gap
+                            defect_stats.append(
+                                {
+                                    "image": topostats_object.filename,
+                                    "grain_number": grain_number,
+                                    "unique_grain_id": grain_crop.unique_grain_id,
+                                    "molecule_number": molecule_number,
+                                    "defect_type": "curvature",
+                                    "defect_length_nm": defect.length_nm,
+                                    "defect_depth_nm": defect.depth_nm,
+                                    "defect_volume_nm3": defect.volume_nm3,
+                                    "defect_start_position_along_trace_nm": defect.position_along_trace_nm,
+                                    "defect_total_turn_radians": defect.total_turn_radians,
+                                }
+                            )
+        if len(defect_stats) > 0:
+            defect_stats_df = pd.DataFrame(defect_stats)
+        else:
+            defect_stats_df = None
+
         # Grain Statistics
         grain_stats = {
             grain_number: grain_crop.stats for grain_number, grain_crop in topostats_object.grain_crops.items()
@@ -1281,6 +1544,7 @@ def process_scan(  # noqa: C901
         disordered_tracing_df = None
         matched_branch_df = None
         molecule_stats_df = None
+        defect_stats_df = None
 
     # Save the topostats object to .topostats file.
     save_topostats_file(
@@ -1288,6 +1552,8 @@ def process_scan(  # noqa: C901
         topostats_object=topostats_object,
     )
     # Return filename and dataframes
+    assert topostats_object.filename is not None
+    assert topostats_object is not None
     return (
         topostats_object.filename,
         grain_stats_df,
@@ -1296,6 +1562,7 @@ def process_scan(  # noqa: C901
         disordered_tracing_df,
         matched_branch_df,
         molecule_stats_df,
+        defect_stats_df,
     )
 
 

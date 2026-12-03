@@ -279,7 +279,8 @@ def model_predict_tensorflow(
     # Predict the mask
     LOGGER.info("Running Unet & predicting mask")
     try:
-        prediction: npt.NDArray[np.float32] = model.predict(np.expand_dims(image_resized_np, axis=(0, 3)))
+        image_resized_nm_expanded = np.expand_dims(image_resized_np, axis=(0, 3))  # add batch and channel dimensions
+        prediction: npt.NDArray[np.float32] = model.predict(image_resized_nm_expanded)
         LOGGER.info(f"Unet finished predicted mask. Prediction shape: {prediction.shape}")
     except Exception as e:
         LOGGER.error(f"Unet failed to predict a mask, trying padding the image with RGB channels... Error: {e}")

@@ -19,9 +19,11 @@ from topostats.measure.curvature import (
         "smoothing_savgol_polyorder",
         "curvature_turn_minimum_delay_nm",
         "curvature_turn_threshold_iqr_multiplier",
+        "turn_in_distance_window_length_nm",
+        "turn_in_distance_end_sampling_points",
     ),
     [
-        pytest.param("gaussian", 1.0, 10, 2, 20.0, 1.5, id="gaussian smoothing, default turn"),
+        pytest.param("gaussian", 1.0, 10, 2, 20.0, 1.5, 5, 3, id="gaussian smoothing, default turn"),
     ],
 )
 def test_calculate_curvature_stats_image(
@@ -32,6 +34,8 @@ def test_calculate_curvature_stats_image(
     smoothing_savgol_polyorder: int,
     curvature_turn_minimum_delay_nm: float,
     curvature_turn_threshold_iqr_multiplier: float,
+    turn_in_distance_window_length_nm: float,
+    turn_in_distance_end_sampling_points: int,
 ) -> None:
     """Test the calculation of curvature statistics for an image."""
     # Construct test grains with 'ordered_trace' attribute (dictionary of 'Molecule', each with splined_coords
@@ -170,6 +174,13 @@ def test_calculate_curvature_stats_image(
         curvature_median=0.104371,
         curvature_iqr=0.344076,
         curvature_90th=0.236088,
+        turn_in_distances_deg=np.array(
+            [
+                1.0,
+            ]
+        ),
+        turn_in_distance_end_sampling_points=3,
+        turn_in_distance_window_length_nm=5.0,
     )
 
     calculate_curvature_stats_image(
@@ -180,7 +191,11 @@ def test_calculate_curvature_stats_image(
         smoothing_savgol_polyorder=smoothing_savgol_polyorder,
         curvature_turn_minimum_delay_nm=curvature_turn_minimum_delay_nm,
         curvature_turn_threshold_iqr_multiplier=curvature_turn_threshold_iqr_multiplier,
+        turn_in_distance_end_sampling_points=turn_in_distance_end_sampling_points,
+        turn_in_distance_window_length_nm=turn_in_distance_window_length_nm,
     )
+
+    print(minicircle_small_topostats.require_grain_crops()[0].ordered_trace)
 
     result_grain_curvature_stats_0 = minicircle_small_topostats.require_grain_crops()[
         0

@@ -201,7 +201,7 @@ class Grains:
     def __init__(
         self,
         topostats_object: TopoStats,
-        grain_crop_padding_method: Literal["pixels", "percentage"] = "percentage",
+        grain_crop_padding_method: Literal["pixels", "percentage"] = "pixels",
         grain_crop_padding_pixels: int = 1,
         grain_crop_padding_percentage: float = 0.2,
         unet_config: dict[str, str | int | float | tuple[int | None, int, int, int] | None] | None = None,
@@ -689,8 +689,6 @@ class Grains:
                     image_shape=self.image.shape,
                 )
 
-                print(f"full mask tensor shape: {full_mask_tensor.shape}")
-
                 # Set the unet tensor regardless of if the unet model was run, since the plotting expects it
                 # can be changed when we do a plotting overhaul
                 self.mask_images[i]["unet"] = full_mask_tensor.copy()
@@ -880,7 +878,6 @@ class Grains:
             LOGGER.debug(f"Unet predicting mask for grain {grain_number} of {len(graincrops)}")
 
             if model_type == "tensorflow":
-                print(f"graincrop image shape: {graincrop.image.shape}")
                 predicted_mask = model_predict_tensorflow(
                     image=graincrop.image,
                     model=tensorflow_model,
@@ -944,6 +941,8 @@ class Grains:
                     padding=graincrop.padding,
                     bbox=graincrop.bbox,
                     pixel_to_nm_scaling=graincrop.pixel_to_nm_scaling,
+                    grain_position_x_nm=graincrop.grain_position_x_nm,
+                    grain_position_y_nm=graincrop.grain_position_y_nm,
                     filename=graincrop.filename,
                     stats=graincrop.stats,
                     disordered_trace=graincrop.disordered_trace,
@@ -1210,9 +1209,9 @@ class Grains:
         list[tuple[int, int, int, int]]
             List of bounding boxes for each grain.
         int
-            Padding used for the bounding boxes.
+            Padding requested for the bounding boxes.
         tuple[int, int, int, int]
-            Padding used for the bounding boxes in the format (top, bottom, left, right).
+            Padding actually used for the bounding boxes in the format (top, bottom, left, right).
         """
         grain_crops = []
         bounding_boxes = []
@@ -1830,6 +1829,8 @@ class Grains:
                 padding=graincrop.padding,
                 bbox=graincrop.bbox,
                 pixel_to_nm_scaling=graincrop.pixel_to_nm_scaling,
+                grain_position_x_nm=graincrop.grain_position_x_nm,
+                grain_position_y_nm=graincrop.grain_position_y_nm,
                 filename=graincrop.filename,
                 stats=graincrop.stats,
                 disordered_trace=graincrop.disordered_trace,
@@ -2038,12 +2039,19 @@ class Grains:
             assert bounding_box_shape == grain_cropped_image.shape
             assert bounding_box_shape == (grain_cropped_tensor.shape[0], grain_cropped_tensor.shape[1])
 
+            # calculate the grain position in the iamge by the centroid of the mask in nanometres
+            grain_centroid = flat_region.centroid
+            grain_position_x_nm = grain_centroid[1] * pixel_to_nm_scaling
+            grain_position_y_nm = grain_centroid[0] * pixel_to_nm_scaling
+
             graincrops[grain_number] = GrainCrop(
                 image=grain_cropped_image,
                 mask=grain_cropped_tensor,
                 padding=padding_used,
                 bbox=square_flat_bounding_box,
                 pixel_to_nm_scaling=pixel_to_nm_scaling,
+                grain_position_x_nm=grain_position_x_nm,
+                grain_position_y_nm=grain_position_y_nm,
                 filename=filename,
                 stats=None,
                 disordered_trace=None,

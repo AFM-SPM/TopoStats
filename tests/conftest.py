@@ -525,6 +525,9 @@ def dummy_molecule_curvature_stats() -> MoleculeCurvatureStats:
         curvature_median=3.5,
         curvature_iqr=3,
         curvature_90th=5,
+        turn_in_distances_deg=np.array([45, 50, 30, 20, 10, 0]),
+        turn_in_distance_window_length_nm=2.0,
+        turn_in_distance_end_sampling_points=2,
     )
 
 
@@ -614,10 +617,12 @@ def dummy_graincrop(
         threshold_idx=0,
         image=image,
         mask=mask,
-        padding=2,
+        padding=(2, 2, 2, 2),
         bbox=(1, 1, 11, 11),
         pixel_to_nm_scaling=1.0,
-        thresholds=(1, 2),
+        grain_position_x_nm=5.0,
+        grain_position_y_nm=5.0,
+        thresholds=[1.0, 2.0],
         filename="dummy",
         stats={1: {0: {"centre_x": 5, "centre_y": 5}}},
         skeleton=dummy_skeleton,
@@ -652,9 +657,11 @@ def graincrop_catenanes_0(
     return GrainCrop(
         image=image,
         mask=mask,
-        padding=1,
+        padding=(1, 1, 1, 1),
         bbox=(0, 2, 323, 325),
         pixel_to_nm_scaling=0.488,
+        grain_position_x_nm=5.0,
+        grain_position_y_nm=5.0,
         thresholds=(1, 2),
         threshold_idx=0,
         filename="example_catenanes",
@@ -679,9 +686,11 @@ def graincrop_catenanes_1(
     return GrainCrop(
         image=image,
         mask=mask,
-        padding=1,
+        padding=(1, 1, 1, 1),
         bbox=(77, 75, 400, 398),
         pixel_to_nm_scaling=0.488,
+        grain_position_x_nm=5.0,
+        grain_position_y_nm=5.0,
         thresholds=(1, 2),
         threshold_idx=0,
         filename="example_catenanes",
@@ -745,9 +754,11 @@ def graincrop_rep_int_0(
     return GrainCrop(
         image=image,
         mask=mask,
-        padding=1,
+        padding=(1, 1, 1, 1),
         bbox=(19, 4, 341, 326),
         pixel_to_nm_scaling=0.488,
+        grain_position_x_nm=5.0,
+        grain_position_y_nm=5.0,
         thresholds=(1, 2),
         threshold_idx=0,
         filename="example_rep",
@@ -1158,32 +1169,32 @@ def dummy_grainstats(
     )
 
 
-@pytest.fixture()
-def minicircle_grainstats(
-    minicircle_small_graincrops: dict[int, GrainCrop],
-    grainstats_config: dict[str, Any],
-    default_config: dict[str, Any],
-    tmp_path: Path,
-) -> GrainStats:
-    """GrainStats object."""
-    topostats_object = TopoStats(
-        grain_crops=minicircle_small_graincrops, filename=None, pixel_to_nm_scaling=1.0, img_path=Path.cwd()
-    )
-    # Explicitly set GrainCrop.thresholds to None which will trigger use of get_thresholds() bit of a fudge, should
-    # really update the pickle which is loaded in the above fixture minicircle_small_graincrops
-    for _, grain_crop in minicircle_small_graincrops.items():
-        grain_crop.thresholds = None
-    topostats_object.config = default_config
-    return GrainStats(
-        topostats_object=topostats_object,
-        base_output_dir=tmp_path,
-        plot_opts={
-            "grain_image": {"core_set": True},
-            "grain_mask": {"core_set": False},
-            "grain_mask_image": {"core_set": False},
-        },
-        **grainstats_config,
-    )
+# @pytest.fixture()
+# def minicircle_grainstats(
+#     minicircle_small_graincrops: dict[int, GrainCrop],
+#     grainstats_config: dict[str, Any],
+#     default_config: dict[str, Any],
+#     tmp_path: Path,
+# ) -> GrainStats:
+#     """GrainStats object."""
+#     topostats_object = TopoStats(
+#         grain_crops=minicircle_small_graincrops, filename=None, pixel_to_nm_scaling=1.0, img_path=Path.cwd()
+#     )
+#     # Explicitly set GrainCrop.thresholds to None which will trigger use of get_thresholds() bit of a fudge, should
+#     # really update the pickle which is loaded in the above fixture minicircle_small_graincrops
+#     for _, grain_crop in minicircle_small_graincrops.items():
+#         grain_crop.thresholds = None
+#     topostats_object.config = default_config
+#     return GrainStats(
+#         topostats_object=topostats_object,
+#         base_output_dir=tmp_path,
+#         plot_opts={
+#             "grain_image": {"core_set": True},
+#             "grain_mask": {"core_set": False},
+#             "grain_mask_image": {"core_set": False},
+#         },
+#         **grainstats_config,
+#     )
 
 
 # Random shapes
@@ -1801,7 +1812,7 @@ def topostats_object_small_grain() -> TopoStats:
                     [0, 1, 1, 1, 0, 0, 0, 0, 0],
                     [0, 0, 0, 0, 0, 0, 0, 0, 0],
                 ],
-                dtype=np.int32,
+                dtype=bool,
             ),
             np.asarray(
                 [
@@ -1815,7 +1826,7 @@ def topostats_object_small_grain() -> TopoStats:
                     [0, 1, 1, 1, 0, 0, 0, 0, 0],
                     [0, 0, 0, 0, 0, 0, 0, 0, 0],
                 ],
-                dtype=np.int32,
+                dtype=bool,
             ),
         ],
         axis=-1,
@@ -1831,7 +1842,9 @@ def topostats_object_small_grain() -> TopoStats:
                 image=image,
                 mask=mask,
                 pixel_to_nm_scaling=1,
-                padding=1,
+                padding=(1, 1, 1, 1),
+                grain_position_x_nm=5.0,
+                grain_position_y_nm=5.0,
                 bbox=(0, 8, 0, 8),
                 filename="small_grain",
                 thresholds=[10],

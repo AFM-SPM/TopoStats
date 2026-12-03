@@ -403,6 +403,7 @@ DEFAULT_CONFIG_SCHEMA = Schema(
                 False,
                 error="Invalid value in config for 'splining.run', valid values are 'True' or 'False'",
             ),
+            "height_smoothing_window_length_nm": float,
             "method": Or(
                 "spline",
                 "rolling_window",
@@ -433,6 +434,58 @@ DEFAULT_CONFIG_SCHEMA = Schema(
             "smoothing_savgol_polyorder": int,
             "curvature_turn_minimum_delay_nm": lambda n: n > 0.0,
             "curvature_turn_threshold_iqr_multiplier": lambda n: n > 0.0,
+            "turn_in_distance_window_length_nm": lambda n: n > 0.0,
+            "turn_in_distance_end_sampling_points": int,
+        },
+        "defects": {
+            "run": Or(
+                True,
+                False,
+                error="Invalid value in config for 'defects.run', valid values are 'True' or 'False'",
+            ),
+            "height_defect_method": Or(
+                "percentage_of_median",
+                "iqr",
+                "absolute",
+                error="Invalid value in config for 'defects.height_defect_method'.",
+            ),
+            "height_threshold_iqr_multiplier": lambda n: n > 0.0,
+            "height_threshold_absolute_nm": lambda n: n > 0.0,
+            "height_threshold_percentage_of_median": lambda n: n > 0.0,
+            "height_defect_minimum_length_nm": lambda n: n > 0.0,
+            "curvature_defect_method": Or(
+                "iqr",
+                "absolute",
+                "turn_in_distance",
+                error="Invalid value in config for 'defects.curvature_defect_method'.",
+            ),
+            "curvature_threshold_iqr_multiplier": lambda n: n >= 0.0,
+            "curvature_threshold_absolute_pernm": lambda n: n >= 0.0,
+            "curvature_turn_in_distance_turn_threshold_deg": lambda n: n >= 0.0,
+            "curvature_defect_minimum_length_nm": lambda n: n >= 0.0,
+            "connect_close_defect_threshold_nm": lambda n: n >= 0.0,
+            "coinciding_defect_threshold_nm": lambda n: n >= 0.0,
+        },
+        "grain_qa": {
+            "run": Or(
+                True,
+                False,
+                error="Invalid value in config for 'grain_qa.run', valid values are 'True' or 'False'",
+            ),
+            "qa_method": Or(
+                "total_contour_length",
+                error="Invalid value in config for 'grain_qa.qa_method', valid values are 'total_contour_length'",
+            ),
+            "min": Or(
+                float,
+                int,
+                None,
+            ),
+            "max": Or(
+                float,
+                int,
+                None,
+            ),
         },
         "plotting": {
             "run": Or(
@@ -539,6 +592,35 @@ DEFAULT_CONFIG_SCHEMA = Schema(
                 Or(int, float),
                 lambda n: n > 0.0,
                 error=("Invalid value in config for 'plotting.trace_linewidth', valid values are int or float"),
+            ),
+        },
+        "grain_zoom_ins": {
+            "run": Or(
+                True,
+                False,
+                error="Invalid value in config for 'plotting.grain_zoom_ins.run', valid values are 'True' or 'False'",
+            ),
+            "linemode": Or(
+                "smoothed_trace",
+                "curvature",
+                "turn_in_distance_deg",
+                "none",
+                error="Invalid value in config for 'plotting.grain_zoom_ins.linemode', valid values are 'smoothed_trace', 'curvature' or 'none'",
+            ),
+            "curvature_norm_bounds": [
+                Or(float, int),
+                Or(float, int),
+            ],
+            "turn_in_distance_norm_bounds_deg": [
+                Or(float, int),
+                Or(float, int),
+            ],
+            "figsize": [Or(int, float), Or(int, float)],
+            "linewidth": Or(int, float),
+            "title": Or(
+                None,
+                str,
+                error="Invalid value in config for 'plotting.grain_zoom_ins.title', valid values are 'None' or a string",
             ),
         },
         "summary_stats": {

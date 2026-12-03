@@ -7,6 +7,7 @@ import numpy as np
 import numpy.typing as npt
 from scipy import interpolate as interp
 
+from topostats.array_manipulation import distances_nm, rolling_average
 from topostats.classes import Molecule, TopoStats
 from topostats.logs.logs import LOGGER_NAME
 
@@ -551,6 +552,7 @@ def measure_end_to_end_distance(splined_trace, mol_is_circular, pixel_to_nm_scal
 # pylint: disable=too-many-locals
 def splining_image(
     topostats_object: TopoStats,
+    height_smoothing_window_length_nm: float,
     method: str | None = None,
     rolling_window_size: float | None = None,
     spline_step_size: float | None = None,
@@ -569,6 +571,8 @@ def splining_image(
     ----------
     topostats_object : TopoStats
         TopoStats object with ordered traces of grain crops to be splined.
+    smoothing_window_length_nm : float
+        Window size for rolling average smoothing of the height data.
     method : str
         Method of trace smoothing, options are 'splining' and 'rolling_window'.
     rolling_window_size : float
@@ -587,6 +591,7 @@ def splining_image(
     rolling_window_resample_regular_spatial_interval : float, optional
         The regular spatial interval (nm) to resample the rolling window, by default 0.5.
     """
+    assert topostats_object.config is not None
     config = topostats_object.config["splining"].copy()
     splining_method = config["method"] if method is None else method
     rolling_window_size = config["rolling_window_size"] if rolling_window_size is None else rolling_window_size
@@ -610,6 +615,8 @@ def splining_image(
     # iterate through ordered_trace.molecule_data adding statistics as attributes to the Molecule objects
     if topostats_object.grain_crops is not None:  # pylint: disable=too-many-nested-blocks
         for grain_no, grain_crop in topostats_object.grain_crops.items():
+            total_contour_length: float = 0.0
+            end_to_end_distances: list[float] = []
             mol_no = None
             if grain_crop.ordered_trace is not None and grain_crop.ordered_trace.molecule_data is not None:
                 for mol_no, molecule in grain_crop.ordered_trace.molecule_data.items():
@@ -643,10 +650,28 @@ def splining_image(
                                 f"Invalid parameter for splining.method : {splining_method}\n"
                                 "Please change your configuration, valid values are 'rolling_window' or 'splining'."
                             )
+                        # Get spline height data
+                        spline_heights = np.zeros(splined_data.shape[0], dtype=np.float64)
+                        for point_index in range(splined_data.shape[0]):
+                            coord_int = tuple(splined_data[point_index].astype(int))
+                            spline_heights[point_index] = grain_crop.image[coord_int[0], coord_int[1]]
+                        assert molecule.circular is not None
+                        point_spacing_nm = np.mean(distances_nm(splined_data, circular=bool(molecule.circular)))
+                        smoothing_window_size_points = int(height_smoothing_window_length_nm / point_spacing_nm)
+                        smoothed_spline_heights = rolling_average(
+                            data=spline_heights,
+                            window_size_points=smoothing_window_size_points,
+                            circular=bool(molecule.circular),
+                        )
+
                         # Add statistics to Molecule object
                         molecule.splined_coords = splined_data
+                        molecule.splined_coords_heights = spline_heights
+                        molecule.splined_coords_smoothed_heights = smoothed_spline_heights
                         molecule.end_to_end_distance = tracing_stats["end_to_end_distance"]
                         molecule.contour_length = tracing_stats["contour_length"]
+                        total_contour_length += molecule.contour_length
+                        end_to_end_distances.append(molecule.end_to_end_distance)
                         molecule.bbox = grain_crop.bbox
                         LOGGER.debug(f"[{topostats_object.filename}] : Finished splining {grain_no} - {mol_no}")
 
@@ -658,12 +683,23 @@ def splining_image(
                         )
             if mol_no is None:
                 LOGGER.warning(f"[{topostats_object.filename}] : No molecules found for grain {grain_no}")
+            mean_end_to_end_distance = np.mean(end_to_end_distances) if end_to_end_distances else 0.0
+            for class_number, class_stats in grain_crop.stats.items():
+                for subgrain_number, _ in class_stats.items():
+                    grain_crop.stats[class_number][subgrain_number][
+                        "mean_end_to_end_distance"
+                    ] = mean_end_to_end_distance
+                    if total_contour_length == 0.0:
+                        # Flag as an error so it doesn't affect the stats
+                        grain_crop.stats[class_number][subgrain_number]["total_contour_length"] = np.nan
+                    else:
+                        grain_crop.stats[class_number][subgrain_number]["total_contour_length"] = total_contour_length
     else:
         LOGGER.warning("f[{topostats_objec.filename}] : No grains to spline.")
 
 
 def interpolate_between_two_points_distance(
-    point1: npt.NDArray[np.float32], point2: npt.NDArray[np.float32], distance: np.float32
+    point1: npt.NDArray[np.float32], point2: npt.NDArray[np.float32], distance: float
 ) -> npt.NDArray[np.float32]:
     """
     Interpolate between two points to create a new point at a set distance between the two.
@@ -674,7 +710,7 @@ def interpolate_between_two_points_distance(
         The first point.
     point2 : npt.NDArray[np.float32]
         The second point.
-    distance : np.float32
+    distance : float
         The distance to interpolate between the two points.
 
     Returns

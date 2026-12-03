@@ -186,6 +186,9 @@ def process(args: argparse.Namespace | None = None) -> None:  # noqa: C901
         ordered_tracing_config=config["ordered_tracing"],
         splining_config=config["splining"],
         curvature_config=config["curvature"],
+        defects_config=config["defects"],
+        grain_qa_config=config["grain_qa"],
+        grain_zoom_in_config=config["grain_zoom_ins"],
         plotting_config=config["plotting"],
         output_dir=config["output_dir"],
     )
@@ -209,6 +212,7 @@ def process(args: argparse.Namespace | None = None) -> None:  # noqa: C901
         disordered_tracing_all = defaultdict()
         branch_stats_all = defaultdict()
         molecule_stats_all = defaultdict()
+        defect_stats_all = defaultdict()
         with tqdm(
             total=len(img_files),
             desc=f"Processing images from {config['base_dir']}, results are under {config['output_dir']}",
@@ -221,6 +225,7 @@ def process(args: argparse.Namespace | None = None) -> None:  # noqa: C901
                 disordered_tracing_df,
                 branch_stats_df,
                 molecule_stats_df,
+                defect_stats_df,
             ) in pool.imap_unordered(
                 processing_function,
                 scan_data_dict.values(),
@@ -237,6 +242,8 @@ def process(args: argparse.Namespace | None = None) -> None:  # noqa: C901
                     branch_stats_all[str(filename)] = branch_stats_df.dropna(axis=1, how="all")
                 if molecule_stats_df is not None:
                     molecule_stats_all[str(filename)] = molecule_stats_df.dropna(axis=1, how="all")
+                if defect_stats_df is not None:
+                    defect_stats_all[str(filename)] = defect_stats_df.dropna(axis=1, how="all")
 
                 pbar.update()
                 # Display completion message for the image
@@ -246,52 +253,40 @@ def process(args: argparse.Namespace | None = None) -> None:  # noqa: C901
     image_stats_all_df = pd.concat(image_stats_all.values())
     image_stats_all_df.to_csv(config["output_dir"] / "image_statistics.csv")
 
-    # Molecule statistics - required as we need to average end-to-end and contour length across grains, even if not
-    # being explicitly written to CSV themselves
-    if config["splining"]["run"]:
-        try:
-            molecule_stats_all = pd.concat(molecule_stats_all.values())
-            grain_stats_additions = pd.concat(
-                [
-                    # Sum the contour length of molecules within each grain
-                    molecule_stats_all[["image", "grain_number", "contour_length"]]
-                    .groupby(["image", "grain_number"])
-                    .sum(),
-                    # Mean end to end distance across molecules within each grain
-                    molecule_stats_all[["image", "grain_number", "end_to_end_distance"]]
-                    .groupby(["image", "grain_number"])
-                    .mean(),
-                ],
-                axis=1,
-            )
-            grain_stats_additions.columns = ["total_contour_length", "mean_end_to_end_distance"]
-        except ValueError as error:
-            LOGGER.error(
-                "No molecules found in any images."
-                "Either enable tracing or consider adjusting ordered tracing / splining parameters."
-            )
-            LOGGER.error(error)
-            grain_stats_additions = None
-    else:
-        # Skip additional stats merger if splining was not run
-        LOGGER.warning("Splining has been disabled, skipping grain stats additions.")
-        grain_stats_additions = None
-
     # ns-rse 2025-12-23 - there is a common pattern here, could we abstract this to a factory method?
     if len(grain_stats_all) > 0:
         try:
             grain_stats_all = pd.concat(grain_stats_all.values())
-            grain_stats_all.reset_index(inplace=True)
-            grain_stats_all.set_index(["image", "grain_number"], inplace=True)
+            grain_stats_all = grain_stats_all.reset_index()
+            grain_stats_all = grain_stats_all.set_index(["image", "grain_number"])
         except ValueError as error:
             LOGGER.error("No grains found in any images, consider adjusting your thresholds.")
             LOGGER.error(error)
-        if grain_stats_additions is not None:
-            grain_stats_all = grain_stats_all.merge(grain_stats_additions, on=["image", "grain_number"], how="left")
-        else:
-            LOGGER.warning("No molecule statistics to merge with grain statistics.")
         # Write statistics to CSV if there is data.
         if isinstance(grain_stats_all, pd.DataFrame) and not grain_stats_all.isna().values.all():
+            # QA: save success rate to csv
+
+            qa_config = config["grain_qa"]
+            qa_method = qa_config["qa_method"]
+            if qa_method == "total_contour_length":
+                qa_min_value = qa_config["min"]
+                qa_max_value = qa_config["max"]
+                number_successfully_processed = grain_stats_all["total_contour_length"].notnull().sum()
+                num_grains_total = len(grain_stats_all)
+                num_within_range = grain_stats_all["total_contour_length"].between(qa_min_value, qa_max_value).sum()
+                date = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+                qa_text = ""
+                qa_text += f"QA log for run on {date}\n"
+                qa_text += f"TopoStats commit hash: {topostats.TOPOSTATS_COMMIT}\n"
+                qa_text += f"QA method: {qa_method}\n"
+                qa_text += f"Number of grains successfully processed: {number_successfully_processed} / {num_grains_total}\n ({number_successfully_processed / num_grains_total * 100:.2f}%)\n"
+                qa_text += f"Number of grains successful grains within range: ({qa_min_value} - {qa_max_value}): {num_within_range} / {number_successfully_processed}\n ({num_within_range / number_successfully_processed * 100:.2f}%)\n"
+                LOGGER.info(qa_text)
+                with Path(config["output_dir"] / "grain_stats_qa.txt").open("w") as f:
+                    f.write(qa_text)
+            else:
+                raise ValueError(f"Unknown QA method: {qa_method}")
+
             grain_stats_all = write_csv(
                 df=grain_stats_all,
                 dataset="grain_stats",
@@ -345,9 +340,10 @@ def process(args: argparse.Namespace | None = None) -> None:  # noqa: C901
 
         # Molecule statistics
         if molecule_stats_all is not None:
-            if isinstance(molecule_stats_all, pd.DataFrame) and not molecule_stats_all.isna().values.all():
+            molecule_stats_all_df = pd.concat(molecule_stats_all.values())
+            if isinstance(molecule_stats_all_df, pd.DataFrame) and not molecule_stats_all_df.isna().values.all():
                 molecule_stats_all = write_csv(
-                    df=molecule_stats_all,
+                    df=molecule_stats_all_df,
                     dataset="mol_stats",
                     names=None,
                     index=["image", "grain_number"],
@@ -356,6 +352,23 @@ def process(args: argparse.Namespace | None = None) -> None:  # noqa: C901
                 LOGGER.info(f"Saved molecule stats to : {config['output_dir']}/molecule_statistics.csv.")
         else:
             LOGGER.warning("There are no molecule tracing statistics to write to CSV.")
+
+        # Defect statistics - check if any results to write
+        if len(defect_stats_all) > 0:
+            # Concat all the file dataframes into one
+            defect_stats_all_df = pd.concat(defect_stats_all.values())
+            if isinstance(defect_stats_all_df, pd.DataFrame) and not defect_stats_all_df.isna().values.all():
+                _defect_stats_all = write_csv(
+                    df=defect_stats_all_df,
+                    dataset="defect_stats",
+                    names=None,
+                    index=["unique_grain_id"],
+                    output_dir=config["output_dir"],
+                )
+            else:
+                LOGGER.warning("No defect statistics to write to CSV - no defects or all nan in dataframe.")
+        else:
+            LOGGER.warning("No defect statistics to write to CSV.")
 
     else:
         LOGGER.info(

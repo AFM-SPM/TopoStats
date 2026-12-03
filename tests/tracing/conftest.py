@@ -282,11 +282,14 @@ def grain_crop_curved_line() -> GrainCrop:
             ],
             axis=-1,
         ),
-        padding=1,
+        padding=(1, 1, 1, 1),
         bbox=(0, 0, 10, 10),
         pixel_to_nm_scaling=1,
+        grain_position_x_nm=5.0,
+        grain_position_y_nm=5.0,
         filename="simple slightly curved line",
-        thresholds=None,
+        thresholds=[1.0],
+        threshold_idx=1,
     )
 
 
@@ -351,10 +354,12 @@ def catenane_splining(default_config: dict[str, Any]) -> TopoStats:
         grain_crops[grain_no[-1:]] = GrainCrop(
             image=np.zeros_like(image),
             mask=np.stack([np.zeros_like(image), np.zeros_like(image)], axis=2),
-            padding=1,
-            thresholds=None,
+            padding=(1, 1, 1, 1),
+            thresholds=[1.0],
             threshold_idx=0,
             pixel_to_nm_scaling=1.0,
+            grain_position_x_nm=5.0,
+            grain_position_y_nm=5.0,
             filename="catenane",
             ordered_trace=ordered_trace,
             # This is wrong as it comes from the molecule not the grain but loaded data
@@ -398,10 +403,12 @@ def rep_int_splining(default_config: dict[int, Any]) -> TopoStats:
         grain_crops[grain_no[-1:]] = GrainCrop(
             image=np.zeros_like(image),
             mask=np.stack([np.zeros_like(image), np.zeros_like(image)], axis=2),
-            padding=1,
-            thresholds=None,
+            padding=(1, 1, 1, 1),
+            thresholds=[1.0],
             threshold_idx=0,
             pixel_to_nm_scaling=1.0,
+            grain_position_x_nm=5.0,
+            grain_position_y_nm=5.0,
             filename="replication_intermediate",
             ordered_trace=ordered_trace,
             # This is wrong as it comes from the molecule not the grain but loaded data
