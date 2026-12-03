@@ -67,7 +67,7 @@ def test_debug_process_file(tmp_path) -> None:
 
         config = copy.deepcopy(original_config)
 
-        _, _, _, _, _, _, _ = process_scan(
+        _, _, _, _, _, _, _, _ = process_scan(
             topostats_object=topo_image,
             base_dir=BASE_DIR,
             filter_config=config["filter"],
@@ -81,6 +81,7 @@ def test_debug_process_file(tmp_path) -> None:
             defects_config=config["defects"],
             plotting_config=config["plotting"],
             grain_qa_config=config["grain_qa"],
+            grain_zoom_in_config=config["grain_zoom_ins"],
             output_dir=tmp_path,
         )
 
@@ -942,7 +943,7 @@ def test_process_scan_no_grains(process_scan_config: dict, load_scan_data: LoadS
     process_scan_config["grains"]["threshold_std_dev"] = [1000]
     process_scan_config["grains"]["threshold_method"] = "std_dev"
     process_scan_config["filter"]["remove_scars"]["run"] = False
-    _, _, _, _, _, _, _ = process_scan(
+    _, _, _, _, _, _, _, _ = process_scan(
         topostats_object=topostats_object,
         base_dir=BASE_DIR,
         filter_config=process_scan_config["filter"],

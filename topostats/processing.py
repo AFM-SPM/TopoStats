@@ -1205,7 +1205,14 @@ def process_scan(  # noqa: C901
     plotting_config: dict,
     output_dir: str | Path = "output",
 ) -> tuple[
-    str, pd.DataFrame, TopoStats, pd.DataFrame, pd.DataFrame, pd.DataFrame, pd.DataFrame, pd.DataFrame, pd.DataFrame
+    str,
+    pd.DataFrame | None,
+    TopoStats,
+    pd.DataFrame | None,
+    pd.DataFrame | None,
+    pd.DataFrame | None,
+    pd.DataFrame | None,
+    pd.DataFrame | None,
 ]:
     """
     Process a single image, filtering, finding grains and calculating their statistics.
@@ -1254,7 +1261,6 @@ def process_scan(  # noqa: C901
         pd.DataFrame,
         pd.DataFrame,
         pd.DataFrame,
-        pd.DataFrame
     ]
         Tuple of ``filename``, grain statistics dataframe, ``TopoStats``, image statistics dataframe, disordered tracing
         dataframe, matched branch statistics dataframe, molecule statistics dataframe, and defect statistics dataframe.
@@ -1546,6 +1552,8 @@ def process_scan(  # noqa: C901
         topostats_object=topostats_object,
     )
     # Return filename and dataframes
+    assert topostats_object.filename is not None
+    assert topostats_object is not None
     return (
         topostats_object.filename,
         grain_stats_df,
