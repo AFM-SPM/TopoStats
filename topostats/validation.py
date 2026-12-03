@@ -459,12 +459,12 @@ DEFAULT_CONFIG_SCHEMA = Schema(
                 "turn_in_distance",
                 error="Invalid value in config for 'defects.curvature_defect_method'.",
             ),
-            "curvature_threshold_iqr_multiplier": lambda n: n > 0.0,
-            "curvature_threshold_absolute_pernm": lambda n: n > 0.0,
-            "curvature_turn_in_distance_turn_threshold_deg": lambda n: n > 0.0,
-            "curvature_defect_minimum_length_nm": float,
-            "connect_close_defect_threshold_nm": lambda n: n > 0.0,
-            "coinciding_defect_threshold_nm": lambda n: n > 0.0,
+            "curvature_threshold_iqr_multiplier": lambda n: n >= 0.0,
+            "curvature_threshold_absolute_pernm": lambda n: n >= 0.0,
+            "curvature_turn_in_distance_turn_threshold_deg": lambda n: n >= 0.0,
+            "curvature_defect_minimum_length_nm": lambda n: n >= 0.0,
+            "connect_close_defect_threshold_nm": lambda n: n >= 0.0,
+            "coinciding_defect_threshold_nm": lambda n: n >= 0.0,
         },
         "grain_qa": {
             "run": Or(
@@ -476,8 +476,16 @@ DEFAULT_CONFIG_SCHEMA = Schema(
                 "total_contour_length",
                 error="Invalid value in config for 'grain_qa.qa_method', valid values are 'total_contour_length'",
             ),
-            "min": float,
-            "max": float,
+            "min": Or(
+                float,
+                int,
+                None,
+            ),
+            "max": Or(
+                float,
+                int,
+                None,
+            ),
         },
         "plotting": {
             "run": Or(
