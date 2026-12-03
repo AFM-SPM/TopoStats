@@ -944,7 +944,7 @@ def test_dict_to_hdf5_graincrop(dummy_graincrops_dict: grains.GrainCrop, tmp_pat
         assert sorted(f.keys()) == sorted(expected.keys())
         np.testing.assert_array_equal(f["0"]["image"][()], expected["0"]["image"])
         np.testing.assert_array_equal(f["0"]["mask"][()], expected["0"]["mask"])
-        assert f["0"]["padding"][()] == expected["0"]["padding"]
+        assert tuple(f["0"]["padding"][()]) == tuple(expected["0"]["padding"])  # convert to allow direct comparison
         np.testing.assert_array_equal(f["0"]["bbox"][()], expected["0"]["bbox"])
         assert f["0"]["pixel_to_nm_scaling"][()] == expected["0"]["pixel_to_nm_scaling"]
         assert f["0"]["filename"][()].decode("utf-8") == expected["0"]["filename"]  # pylint: disable=no-member
@@ -1213,9 +1213,11 @@ def test_dict_to_json(dictionary: dict, target: dict, tmp_path: Path) -> None:
                     0: GrainCrop(
                         image=np.array([[1, 2], [3, 4]]),
                         mask=np.array([[[0, 1], [1, 0]], [[1, 0], [0, 1]]]),
-                        padding=1,
+                        padding=(1, 1, 1, 1),
                         bbox=(0, 1, 0, 1),
                         pixel_to_nm_scaling=0.5,
+                        grain_position_x_nm=5.0,
+                        grain_position_y_nm=5.0,
                         filename="basic_graincrop",
                         skeleton=np.array([[0, 1], [1, 0]]),
                         thresholds=[0, 2],
@@ -1285,9 +1287,11 @@ def test_dict_to_json(dictionary: dict, target: dict, tmp_path: Path) -> None:
                     0: GrainCrop(
                         image=np.array([[1, 2], [3, 4]]),
                         mask=np.array([[[0, 1], [1, 0]], [[1, 0], [0, 1]]]),
-                        padding=1,
+                        padding=(1, 1, 1, 1),
                         bbox=(0, 1, 0, 1),
                         pixel_to_nm_scaling=0.5,
+                        grain_position_x_nm=5.0,
+                        grain_position_y_nm=5.0,
                         filename="basic_graincrop",
                         skeleton=np.array([[0, 1], [1, 0]]),
                         stats=None,
