@@ -207,7 +207,9 @@ def test_connect_extended_nodes_nearest(
         ),
         filename="dummy",
         pixel_to_nm_scaling=1,
-        padding=1,
+        grain_position_x_nm=5.0,
+        grain_position_y_nm=5.0,
+        padding=(1, 1, 1, 1),
         bbox=(0, 0, 10, 10),
         thresholds=[0.1],
         threshold_idx=0,
@@ -901,7 +903,6 @@ def test_nodestats_image(
     node_extend_dist: float,
     branch_pairing_length: float,
     pair_odd_branches: bool,
-    snapshot,
 ) -> None:
     """Test (integration) of nodestats_image() method of nodeStats class."""
     # @ns-rse 2025-11-10 : We have fixtures that I think we might be able to use for these
@@ -918,10 +919,12 @@ def test_nodestats_image(
         grain_n = int(key[-1:])
         grain_crops[grain_n] = GrainCrop(
             image=value["original_image"],
-            padding=value["pad_width"],
+            padding=(value["pad_width"], value["pad_width"], value["pad_width"], value["pad_width"]),
             filename=image_filename,
             mask=np.stack([np.zeros_like(value["original_image"]), np.zeros_like(value["original_image"])], axis=2),
             pixel_to_nm_scaling=pixel_to_nm_scaling,
+            grain_position_x_nm=5.0,
+            grain_position_y_nm=5.0,
             disordered_trace=DisorderedTrace(
                 images={
                     "pruned_skeleton": value["pruned_skeleton"],
