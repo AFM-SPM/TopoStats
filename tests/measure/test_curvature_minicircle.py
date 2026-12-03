@@ -4,7 +4,6 @@ from typing import Literal
 
 import numpy as np
 import pytest
-from PIL.ImImagePlugin import i
 
 from topostats.classes import GrainCurvatureStats, MoleculeCurvatureStats, TopoStats
 from topostats.measure.curvature import (
