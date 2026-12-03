@@ -175,6 +175,7 @@ def test_splining_image(  # pylint: disable=too-many-positional-arguments
         spline_linear_smoothing=spline_linear_smoothing,
         spline_circular_smoothing=spline_circular_smoothing,
         spline_degree=spline_degree,
+        height_smoothing_window_length_nm=5.0,
     )
 
     # When updating the test, you will want to verify that the splines are correct. Use
