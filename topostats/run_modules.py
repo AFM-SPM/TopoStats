@@ -356,7 +356,6 @@ def process(args: argparse.Namespace | None = None) -> None:  # noqa: C901
         # Defect statistics - check if any results to write
         if len(defect_stats_all) > 0:
             # Concat all the file dataframes into one
-            print(f"defect stats all df: {defect_stats_all}")
             defect_stats_all_df = pd.concat(defect_stats_all.values())
             if isinstance(defect_stats_all_df, pd.DataFrame) and not defect_stats_all_df.isna().values.all():
                 _defect_stats_all = write_csv(
@@ -685,9 +684,9 @@ def bruker_rename(args: argparse.Namespace | None = None) -> None:
     # Set logging level
     _set_logging(config["log_level"])
 
-    assert (
-        config["file_ext"] == ".spm"
-    ), "Can only rename old .spm files, change your file-ext in config or command line"
+    assert config["file_ext"] == ".spm", (
+        "Can only rename old .spm files, change your file-ext in config or command line"
+    )
     all_spm_files = find_files(config["base_dir"], file_ext=config["file_ext"])
     LOGGER.info(f"Total Bruker files found : {len(all_spm_files)}")
     OLD_BRUKER_RE = re.compile(r"\.\d+$")
