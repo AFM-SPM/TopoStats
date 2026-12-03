@@ -2,11 +2,6 @@
 
 from pathlib import Path
 
-import numpy as np
-from syrupy.matchers import path_type
-
-from topostats.grainstats import GrainStats
-
 BASE_DIR = Path.cwd()
 RESOURCES = BASE_DIR / "tests" / "resources"
 
