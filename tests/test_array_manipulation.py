@@ -13,13 +13,14 @@ from topostats.array_manipulation import (
 
 
 @pytest.mark.parametrize(
-    ("bbox", "limits", "padding", "expected_bbox"),
+    ("bbox", "limits", "padding", "expected_bbox", "expected_padding_used"),
     [
         pytest.param(
             (3, 4, 5, 6),
             (0, 0, 10, 10),
             0,
             (3, 4, 5, 6),
+            (0, 0, 0, 0),
             id="no padding, within limits",
         ),
         pytest.param(
@@ -27,6 +28,7 @@ from topostats.array_manipulation import (
             (0, 0, 10, 10),
             2,
             (1, 2, 7, 8),
+            (2, 2, 2, 2),
             id="padding within limits",
         ),
         pytest.param(
@@ -34,6 +36,7 @@ from topostats.array_manipulation import (
             (0, 0, 12, 12),
             4,
             (0, 0, 10, 10),
+            (3, 4, 5, 4),
             id="top (min row) padding exceeds limits, expand down to compensate",
         ),
         pytest.param(
@@ -41,6 +44,7 @@ from topostats.array_manipulation import (
             (0, 0, 12, 12),
             4,
             (0, 0, 10, 10),
+            (4, 3, 4, 5),
             id="left (min col) padding exceeds limits, expand right to compensate",
         ),
         pytest.param(
@@ -48,6 +52,7 @@ from topostats.array_manipulation import (
             (0, 0, 10, 10),
             3,
             (1, 1, 10, 10),
+            (4, 3, 2, 3),
             id="bottom (max row) padding exceeds limits, expand up to compensate",
         ),
         pytest.param(
@@ -55,6 +60,7 @@ from topostats.array_manipulation import (
             (0, 0, 10, 10),
             3,
             (1, 1, 10, 10),
+            (3, 4, 3, 2),
             id="right (max col) padding exceeds limits, expand left to compensate",
         ),
     ],
@@ -64,10 +70,14 @@ def test_pad_bounding_box_dynamically_at_limits(
     limits: tuple[int, int, int, int],
     padding: int,
     expected_bbox: tuple[int, int, int, int],
+    expected_padding_used: tuple[int, int, int, int],
 ) -> None:
     """Test the pad_bounding_box_dynamically_at_limits method."""
-    result = pad_bounding_box_dynamically_at_limits(bbox=bbox, limits=limits, padding=padding)
-    assert result == expected_bbox
+    result_bounding_box, result_padding_used = pad_bounding_box_dynamically_at_limits(
+        bbox=bbox, limits=limits, padding=padding
+    )
+    assert result_bounding_box == expected_bbox
+    assert result_padding_used == expected_padding_used
 
 
 @pytest.mark.parametrize(
