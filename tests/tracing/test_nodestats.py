@@ -903,6 +903,7 @@ def test_nodestats_image(
     node_extend_dist: float,
     branch_pairing_length: float,
     pair_odd_branches: bool,
+    snapshot,
 ) -> None:
     """Test (integration) of nodestats_image() method of nodeStats class."""
     # @ns-rse 2025-11-10 : We have fixtures that I think we might be able to use for these
