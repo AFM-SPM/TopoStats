@@ -145,9 +145,10 @@ defects:
   coinciding_defect_threshold_nm: 10
 grain_qa:
   run: false
-  qa_method: "total_contour_length"
-  min: null
-  max: null
+  qa_steps: [
+    ["total_contour_length", null, null], # column, minimum, maximum, (allows null for no limit).
+    # ["num_mols", null, 1]
+  ]
 plotting:
   run: true # Options : true, false
   style: topostats.mplstyle # Options : topostats.mplstyle or path to a matplotlibrc params file
