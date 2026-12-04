@@ -259,9 +259,9 @@ def run_grains(  # noqa: C901
                                             continue
 
                                 # Plot the grain crop without mask
-                                plotting_config["plot_dict"]["grain_image"][
-                                    "filename"
-                                ] = f"{topostats_object.filename}_grain_{grain_number}"
+                                plotting_config["plot_dict"]["grain_image"]["filename"] = (
+                                    f"{topostats_object.filename}_grain_{grain_number}"
+                                )
                                 plotting_config["plot_dict"]["grain_image"]["output_dir"] = grain_out_path
                                 Images(
                                     data=crop_image,
@@ -271,9 +271,9 @@ def run_grains(  # noqa: C901
                                 plotting_config["plot_dict"]["grain_mask"]["output_dir"] = grain_out_path
                                 # Tensor, iterate over channels
                                 for tensor_class in range(1, crop_mask.shape[2]):
-                                    plotting_config["plot_dict"]["grain_mask"][
-                                        "filename"
-                                    ] = f"{topostats_object.filename}_grain_mask_{grain_number}_class_{tensor_class}"
+                                    plotting_config["plot_dict"]["grain_mask"]["filename"] = (
+                                        f"{topostats_object.filename}_grain_mask_{grain_number}_class_{tensor_class}"
+                                    )
                                     Images(
                                         data=crop_image,
                                         masked_array=crop_mask[:, :, tensor_class],
@@ -287,9 +287,9 @@ def run_grains(  # noqa: C901
                             # Iterate over each tensor class/channel
                             for tensor_class in range(1, topostats_object.full_mask_tensor.shape[2]):
                                 # Set filename for this class
-                                plotting_config["plot_dict"][plot_name][
-                                    "filename"
-                                ] = f"{topostats_object.filename}_masked_overlay_class_{tensor_class}"
+                                plotting_config["plot_dict"][plot_name]["filename"] = (
+                                    f"{topostats_object.filename}_masked_overlay_class_{tensor_class}"
+                                )
                                 full_mask_tensor_class = topostats_object.full_mask_tensor[:, :, tensor_class]
                                 full_mask_tensor_class_regionprops = Grains.get_region_properties(
                                     Grains.label_regions(full_mask_tensor_class)
@@ -988,16 +988,17 @@ def run_grain_qa(  # noqa: C901
         LOGGER.info(f"[{topostats_object.filename}] : *** Grain QA ***")
         for _grain_number, grain_crop in topostats_object.require_grain_crops().items():
             failed = False
-            for qa_step in qa_steps:
-                method = qa_step[0]
-                minimum = qa_step[1]
-                maximum = qa_step[2]
+            for method, minimum_maximum in qa_steps.items():
+                minimum = minimum_maximum.get("mininum")
+                maximum = minimum_maximum.get("maximum")
                 if method == "total_contour_length":
                     total_contour_length = None
                     for class_index, class_stats in grain_crop.stats.items():
                         for molecule_index, _ in class_stats.items():
                             if grain_crop.stats[class_index][molecule_index].get("total_contour_length") is not None:
-                                total_contour_length = grain_crop.stats[class_index][molecule_index]["total_contour_length"]
+                                total_contour_length = grain_crop.stats[class_index][molecule_index][
+                                    "total_contour_length"
+                                ]
                                 break
                     if total_contour_length is not None:
                         if minimum is not None:
@@ -1043,9 +1044,7 @@ def run_grain_qa(  # noqa: C901
                                 )
                     else:
                         grain_crop.grain_qa_result.status = "fail"
-                        grain_crop.grain_qa_result.reason = grain_crop.grain_qa_result.reason + (
-                            "num_mols not found"
-                        )
+                        grain_crop.grain_qa_result.reason = grain_crop.grain_qa_result.reason + ("num_mols not found")
                 else:
                     raise ValueError(f"Unknown QA method: {method}")
 
