@@ -11,7 +11,6 @@ from topostats.unet_masking import (
     iou_loss,
     make_bounding_box_square,
     model_predict_tensorflow,
-    pad_bounding_box_cutting_off_at_image_bounds,
 )
 
 # pylint: disable=too-many-positional-arguments
