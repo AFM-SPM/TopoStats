@@ -472,20 +472,25 @@ DEFAULT_CONFIG_SCHEMA = Schema(
                 False,
                 error="Invalid value in config for 'grain_qa.run', valid values are 'True' or 'False'",
             ),
-            "qa_method": Or(
-                "total_contour_length",
-                error="Invalid value in config for 'grain_qa.qa_method', valid values are 'total_contour_length'",
-            ),
-            "min": Or(
-                float,
-                int,
-                None,
-            ),
-            "max": Or(
-                float,
-                int,
-                None,
-            ),
+            "qa_steps":
+            # arbitrary list of keys with "minimum" and "maximum" sub values
+            {
+                # the key here can be anything
+                str: {
+                    "minimum": Or(
+                        None,
+                        int,
+                        float,
+                        error="Invalid value in config for 'grain_qa.qa_steps.minimum', valid values are int or float",
+                    ),
+                    "maximum": Or(
+                        None,
+                        int,
+                        float,
+                        error="Invalid value in config for 'grain_qa.qa_steps.maximum', valid values are int or float",
+                    ),
+                }
+            },
         },
         "plotting": {
             "run": Or(
