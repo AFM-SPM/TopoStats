@@ -969,9 +969,9 @@ def test_nodestats_image(
 
     # Just test one node
     assert topostats_object.grain_crops[0].nodes == snapshot(
-    matcher=path_type(types=(float,), replacer=lambda data, _: round(data, 12))
+        matcher=path_type(types=(float,), replacer=lambda data, _: round(data, 12))
     )
     assert unmatched_branch_stats == snapshot(
-    matcher=path_type(types=(float,), replacer=lambda data, _: round(data, 10))
+        matcher=path_type(types=(float,), replacer=lambda data, _: round(data, 10))
     )
     assert matched_branch_stats == snapshot(matcher=path_type(types=(float,), replacer=lambda data, _: round(data, 10)))
