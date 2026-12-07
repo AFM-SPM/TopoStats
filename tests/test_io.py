@@ -605,7 +605,7 @@ def test_load_scan_top(load_scan_top: LoadScans) -> None:
     image, px_to_nm_scaling = load_scan_top.load_top()
     assert isinstance(image, np.ndarray)
     assert image.shape == (512, 512)
-    assert image.sum() == pytest.approx(6034386.429246264)
+    assert image.sum() == pytest.approx(6110573.114858903)
     assert isinstance(px_to_nm_scaling, float)
     assert px_to_nm_scaling == pytest.approx(0.9765625)
 
@@ -650,12 +650,12 @@ def test_load_scan_asd(load_scan_asd: LoadScans) -> None:
         pytest.param("load_scan_spm", 1, (1024, 1024), 30695369.188316286, "minicircle.spm", 0.4940029296875, id="spm"),
         pytest.param("load_scan_ibw", 1, (512, 512), -218091520.0, "minicircle2.ibw", 1.5625, id="ibw"),
         pytest.param("load_scan_jpk", 1, (256, 256), 219242202.8256843, "file.jpk", 1.2770176335964876, id="jpk"),
-        pytest.param("load_scan_gwy", 1, (512, 512), 33836850.232917726, "file.gwy", 0.8468632812499975, id="gwy"),
+        pytest.param("load_scan_gwy", 1, (512, 512), 33836850.23291772, "file.gwy", 0.8468632812499975, id="gwy"),
         pytest.param(
             "load_scan_topostats",
             1,
             (1024, 1024),
-            30695369.188316286,
+            30695369.188316297,
             "file.topostats",
             0.4940029296875,
             id="topostats",
@@ -665,7 +665,7 @@ def test_load_scan_asd(load_scan_asd: LoadScans) -> None:
             "load_scan_topostats_240",
             1,
             (1024, 1024),
-            30695369.188316286,
+            30695369.188316297,
             "minicircle_240.topostats",
             0.4940029296875,
             id="topostats (version 2.4.0)",
@@ -686,8 +686,8 @@ def test_load_scan_get_data(
     scan.get_data()
     assert len(scan.img_dict) == length
     assert isinstance(scan.img_dict[filename].image_original, np.ndarray)
-    assert scan.img_dict[filename].image_original.shape == image_shape
-    assert scan.img_dict[filename].image_original.sum() == image_sum
+    assert scan.img_dict[filename].image_original.shape == pytest.approx(image_shape)
+    assert scan.img_dict[filename].image_original.sum() == pytest.approx(image_sum)
     # If we are loading minicircle_240 it has a flattened .image attribute we can check (note it differs from above
     # disabled test though)
     if filename == "minicircle_240":

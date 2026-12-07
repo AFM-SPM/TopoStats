@@ -902,9 +902,16 @@
         }),
       }),
       'grain_qa': dict({
-        'max': None,
-        'min': None,
-        'qa_method': 'total_contour_length',
+        'qa_steps': dict({
+          'num_mols': dict({
+            'maximum': None,
+            'minimum': None,
+          }),
+          'total_contour_length': dict({
+            'maximum': None,
+            'minimum': None,
+          }),
+        }),
         'run': False,
       }),
       'grain_zoom_ins': dict({
@@ -1676,7 +1683,7 @@
          [ 0.        ,  0.        ,  0.        , ...,  0.00851397,
            0.01296311, -0.00605352],
          [ 0.        ,  0.        ,  0.        , ...,  0.04690913,
-           0.02818649, -0.0217186 ]]),
+           0.02818649, -0.0217186 ]], shape=(323, 323)),
         'mask': array([[[ True, False],
           [ True, False],
           [ True, False],
@@ -1725,7 +1732,7 @@
           ...,
           [ True, False],
           [ True, False],
-          [ True, False]]]),
+          [ True, False]]], shape=(323, 323, 2)),
         'molecules': dict({
         }),
         'nodes': dict({
@@ -2100,7 +2107,7 @@
          [-0.02605748, -0.00038978,  0.04816124, ..., -0.04653462,
           -0.08494661, -0.12658192],
          [-0.01650386, -0.00549059,  0.0110641 , ..., -0.06598138,
-          -0.08389194, -0.08690765]]),
+          -0.08389194, -0.08690765]], shape=(323, 323)),
         'mask': array([[[ True, False],
           [ True, False],
           [ True, False],
@@ -2149,7 +2156,7 @@
           ...,
           [ True, False],
           [ True, False],
-          [ True, False]]]),
+          [ True, False]]], shape=(323, 323, 2)),
         'molecules': dict({
         }),
         'nodes': dict({
@@ -2462,7 +2469,7 @@
          [ 0.        ,  0.        ,  0.        , ..., -0.12658192,
           -0.13248479, -0.10725626],
          [ 0.        ,  0.        ,  0.        , ..., -0.08690765,
-          -0.07212667, -0.06364939]]),
+          -0.07212667, -0.06364939]], shape=(400, 400)),
     'image_name': 'example_catenanes',
     'image_original': array([[0.52138574, 0.60384185, 0.4709418 , 0.20324794, 0.52875903,
           0.19103628, 0.2815456 , 0.75368155, 0.55167178, 0.86372208],
@@ -2575,9 +2582,16 @@
         }),
       }),
       'grain_qa': dict({
-        'max': None,
-        'min': None,
-        'qa_method': 'total_contour_length',
+        'qa_steps': dict({
+          'num_mols': dict({
+            'maximum': None,
+            'minimum': None,
+          }),
+          'total_contour_length': dict({
+            'maximum': None,
+            'minimum': None,
+          }),
+        }),
         'run': False,
       }),
       'grain_zoom_ins': dict({
@@ -3349,7 +3363,7 @@
          [-0.05083104,  0.00384337,  0.02205012, ...,  0.05126939,
            0.02986353,  0.03186179],
          [-0.05980545, -0.03809099, -0.04490479, ...,  0.12167436,
-           0.08517437,  0.06576524]]),
+           0.08517437,  0.06576524]], shape=(322, 322)),
         'mask': array([[[ True, False],
           [ True, False],
           [ True, False],
@@ -3398,7 +3412,7 @@
           ...,
           [ True, False],
           [ True, False],
-          [ True, False]]]),
+          [ True, False]]], shape=(322, 322, 2)),
         'molecules': dict({
         }),
         'nodes': dict({
@@ -3711,7 +3725,7 @@
          [-0.05001504, -0.03182643,  0.01117298, ...,  0.02845749,
            0.00138566, -0.01328604],
          [-0.02910167, -0.01738688,  0.01472704, ..., -0.0019763 ,
-          -0.02717831, -0.03812263]]),
+          -0.02717831, -0.03812263]], shape=(350, 350)),
     'image_name': 'example_rep_int',
     'image_original': array([[0.52138574, 0.60384185, 0.4709418 , 0.20324794, 0.52875903,
           0.19103628, 0.2815456 , 0.75368155, 0.55167178, 0.86372208],
