@@ -259,9 +259,9 @@ def run_grains(  # noqa: C901
                                             continue
 
                                 # Plot the grain crop without mask
-                                plotting_config["plot_dict"]["grain_image"][
-                                    "filename"
-                                ] = f"{topostats_object.filename}_grain_{grain_number}"
+                                plotting_config["plot_dict"]["grain_image"]["filename"] = (
+                                    f"{topostats_object.filename}_grain_{grain_number}"
+                                )
                                 plotting_config["plot_dict"]["grain_image"]["output_dir"] = grain_out_path
                                 Images(
                                     data=crop_image,
@@ -271,9 +271,9 @@ def run_grains(  # noqa: C901
                                 plotting_config["plot_dict"]["grain_mask"]["output_dir"] = grain_out_path
                                 # Tensor, iterate over channels
                                 for tensor_class in range(1, crop_mask.shape[2]):
-                                    plotting_config["plot_dict"]["grain_mask"][
-                                        "filename"
-                                    ] = f"{topostats_object.filename}_grain_mask_{grain_number}_class_{tensor_class}"
+                                    plotting_config["plot_dict"]["grain_mask"]["filename"] = (
+                                        f"{topostats_object.filename}_grain_mask_{grain_number}_class_{tensor_class}"
+                                    )
                                     Images(
                                         data=crop_image,
                                         masked_array=crop_mask[:, :, tensor_class],
@@ -287,9 +287,9 @@ def run_grains(  # noqa: C901
                             # Iterate over each tensor class/channel
                             for tensor_class in range(1, topostats_object.full_mask_tensor.shape[2]):
                                 # Set filename for this class
-                                plotting_config["plot_dict"][plot_name][
-                                    "filename"
-                                ] = f"{topostats_object.filename}_masked_overlay_class_{tensor_class}"
+                                plotting_config["plot_dict"][plot_name]["filename"] = (
+                                    f"{topostats_object.filename}_masked_overlay_class_{tensor_class}"
+                                )
                                 full_mask_tensor_class = topostats_object.full_mask_tensor[:, :, tensor_class]
                                 full_mask_tensor_class_regionprops = Grains.get_region_properties(
                                     Grains.label_regions(full_mask_tensor_class)
@@ -1024,7 +1024,6 @@ def run_grain_qa(  # noqa: C901
                                 num_mols = subgrain_stats.get("num_mols")
                                 break
                     if num_mols is not None:
-                        failed = False
                         if minimum is not None:
                             if num_mols < minimum:
                                 grain_crop.grain_qa_result.status = "fail"
