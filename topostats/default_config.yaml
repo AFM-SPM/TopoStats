@@ -1,5 +1,5 @@
-base_dir: ./ # Directory in which to search for data files
-output_dir: ./output # Directory to output results to
+base_dir: ./topostats/hu_spm # Directory in which to search for data files
+output_dir: ./hu_output # Directory to output results to
 log_level: info # Verbosity of output. Options: warning, error, info, debug
 cores: 2 # Number of CPU cores to utilise for processing multiple files simultaneously.
 file_ext: .spm # File extension of the data files.
@@ -59,12 +59,19 @@ grains:
       method_outlier: mean_abs # The method to prune branches based on height. Options : abs | mean_abs | iqr.
       only_height_prune_endpoints: False # Whether to restrict height-based pruning to skeleton segments containing an endpoint or not.
   unet_config:
-    model_path: null # Path to a trained U-Net model
-    model_type: "tensorflow" # Options: "tensorflow", "pytorch"
-    upper_norm_bound: 5.0 # Upper bound for normalisation of input data. This should be slightly higher than the maximum desired / expected height of grains.
-    lower_norm_bound: -1.0 # Lower bound for normalisation of input data. This should be slightly lower than the minimum desired / expected height of the background.
-    remove_disconnected_grains: false # Whether to remove grains in the crop that don't touch the original grain mask.
+    model_path: "./topostats/unet_models/hu_model"
+    model_type: "pytorch" # Options: "tensorflow", "pytorch"
+    upper_norm_bound: 15.0
+    lower_norm_bound: -1.0
+    remove_disconnected_grains: true
     confidence: 0.5 # Confidence threshold for the UNet model. Smaller is more generous, larger is more strict.
+  # unet_config:
+  #   model_path: null # Path to a trained U-Net model
+  #   model_type: "pytorch" # Options: "tensorflow", "pytorch"
+  #   upper_norm_bound: 5.0 # Upper bound for normalisation of input data. This should be slightly higher than the maximum desired / expected height of grains.
+  #   lower_norm_bound: -1.0 # Lower bound for normalisation of input data. This should be slightly lower than the minimum desired / expected height of the background.
+  #   remove_disconnected_grains: true # Whether to remove grains in the crop that don't touch the original grain mask.
+  #   confidence: 0.5 # Confidence threshold for the UNet model. Smaller is more generous, larger is more strict.
   vetting:
     whole_grain_size_thresholds: null # Size thresholds for whole grains in nanometres squared, ie all classes combined. Tuple of 2 floats, ie [low, high] eg [100, 1000] for grains to be between 100 and 1000 nm^2. Can use None to not set an upper/lower bound.
     class_conversion_size_thresholds: null # Class conversion size thresholds, list of tuples of 3 integers and 2 integers, ie list[tuple[tuple[int, int, int], tuple[int, int]]] eg [[[1, 2, 3], [5, 10]]] for each region of class 1 to convert to 2 if smaller than 5 nm^2 and to class 3 if larger than 10 nm^2.
@@ -126,6 +133,14 @@ curvature:
   smoothing_savgol_polyorder: 2 # The polynomial order of the Savitzky-Golay smoothing kernel.
   curvature_turn_minimum_delay_nm: 20.0 # The minimum distance in nm before re-assessing if in a turn or not.
   curvature_turn_threshold_iqr_multiplier: 1.5 # The multiplier for the IQR for determining if in a turn or not.
+binding_angles:
+  run: true # Options : true, false. Needs grainstats and disordered_tracing to have run.
+  follow_distance_nm: 3.0 # How far to follow each DNA strand out from the protein edge, in nm.
+  dna_class: 1 # Mask class of the DNA.
+  protein_class: 2 # Mask class of the protein.
+  min_dna_size_px: 500 # Skip grains whose largest DNA piece is smaller than this, in pixels.
+  protein_dilation_px: 2 # Grow each protein by this many pixels before finding where strands meet it.
+  plot: true
 plotting:
   run: true # Options : true, false
   style: topostats.mplstyle # Options : topostats.mplstyle or path to a matplotlibrc params file

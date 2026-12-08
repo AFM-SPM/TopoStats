@@ -1,0 +1,72 @@
+model_input_size: 256
+num_classes: 3
+class_names:
+  - background
+  - DNA
+  - protein
+arch_kwargs:
+  n_stages: 7
+  features_per_stage:
+    - 32
+    - 64
+    - 128
+    - 256
+    - 512
+    - 512
+    - 512
+  conv_op: torch.nn.modules.conv.Conv2d
+  kernel_sizes:
+    - - 3
+      - 3
+    - - 3
+      - 3
+    - - 3
+      - 3
+    - - 3
+      - 3
+    - - 3
+      - 3
+    - - 3
+      - 3
+    - - 3
+      - 3
+  strides:
+    - - 1
+      - 1
+    - - 2
+      - 2
+    - - 2
+      - 2
+    - - 2
+      - 2
+    - - 2
+      - 2
+    - - 2
+      - 2
+    - - 2
+      - 2
+  n_conv_per_stage:
+    - 2
+    - 2
+    - 2
+    - 2
+    - 2
+    - 2
+    - 2
+  n_conv_per_stage_decoder:
+    - 2
+    - 2
+    - 2
+    - 2
+    - 2
+    - 2
+  conv_bias: true
+  norm_op: torch.nn.modules.instancenorm.InstanceNorm2d
+  norm_op_kwargs:
+    eps: 1.0e-05
+    affine: true
+  dropout_op: null
+  dropout_op_kwargs: null
+  nonlin: torch.nn.LeakyReLU
+  nonlin_kwargs:
+    inplace: true

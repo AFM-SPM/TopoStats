@@ -434,6 +434,23 @@ DEFAULT_CONFIG_SCHEMA = Schema(
             "curvature_turn_minimum_delay_nm": lambda n: n > 0.0,
             "curvature_turn_threshold_iqr_multiplier": lambda n: n > 0.0,
         },
+        "binding_angles": {
+            "run": Or(
+                True,
+                False,
+                error="Invalid value in config for 'binding_angles.run', valid values are 'True' or 'False'",
+            ),
+            "follow_distance_nm": lambda n: n > 0.0,
+            "dna_class": int,
+            "protein_class": int,
+            "min_dna_size_px": lambda n: n >= 0,
+            "protein_dilation_px": lambda n: n >= 0,
+            "plot": Or(
+                True,
+                False,
+                error="Invalid value in config for 'binding_angles.plot', valid values are 'True' or 'False'",
+            ),
+        },
         "plotting": {
             "run": Or(
                 True,
