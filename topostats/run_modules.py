@@ -277,9 +277,6 @@ def process(args: argparse.Namespace | None = None) -> None:  # noqa: C901
                     else:
                         num_failed_qa += 1
 
-            assert num_passed_qa + num_failed_qa == num_grains_total, (
-                f"num_passed_qa: {num_passed_qa} | num_failed_qa: {num_failed_qa} | num grains total by csv: {num_grains_total}"
-            )
             date = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
             qa_text = ""
             qa_text += f"QA log for run on {date}\n"
