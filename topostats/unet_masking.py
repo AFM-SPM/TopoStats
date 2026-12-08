@@ -184,11 +184,6 @@ def model_predict_pytorch(
         probabilities = torch.sigmoid(logits)  # B x C x H x W | C x H x W
         predicted_mask_torch = probabilities > confidence
 
-        # debug save the predicted mask to a file
-        import matplotlib.pyplot as plt
-
-        plt.imsave("predicted_mask.png", predicted_mask_torch.cpu().numpy().squeeze(0).squeeze(0), cmap="gray")
-
     # resize back to the original image size
     predicted_mask_torch = torch.nn.functional.interpolate(
         predicted_mask_torch.float(),
@@ -204,17 +199,20 @@ def model_predict_pytorch(
         predicted_mask_numpy = predicted_mask_numpy.squeeze(0)  # C x H x W
 
     LOGGER.info(
-        f"predicted mask shape before adding background channel: {predicted_mask_numpy.shape}, dtype: {predicted_mask_numpy.dtype}, min: {predicted_mask_numpy.min()}, max: {predicted_mask_numpy.max()}"
+        f"predicted mask shape before adding background channel: {predicted_mask_numpy.shape}, "
+        f"dtype: {predicted_mask_numpy.dtype}, min: {predicted_mask_numpy.min()}, max: {predicted_mask_numpy.max()}"
     )
 
     # Add a background channel to the mask
     background_channel = np.logical_not(np.sum(predicted_mask_numpy, axis=0, keepdims=True)).astype(np.bool_)
     LOGGER.info(
-        f"background channel shape: {background_channel.shape}, dtype: {background_channel.dtype}, min: {background_channel.min()}, max: {background_channel.max()}"
+        f"background channel shape: {background_channel.shape}, dtype: {background_channel.dtype}, "
+        f"min: {background_channel.min()}, max: {background_channel.max()}"
     )
     predicted_mask_numpy = np.concatenate((background_channel, predicted_mask_numpy), axis=0)
     LOGGER.info(
-        f"predicted mask shape after adding background channel: {predicted_mask_numpy.shape}, dtype: {predicted_mask_numpy.dtype}, min: {predicted_mask_numpy.min()}, max: {predicted_mask_numpy.max()}"
+        f"predicted mask shape after adding background channel: {predicted_mask_numpy.shape}, "
+        f"dtype: {predicted_mask_numpy.dtype}, min: {predicted_mask_numpy.min()}, max: {predicted_mask_numpy.max()}"
     )
 
     return predicted_mask_numpy
@@ -273,7 +271,8 @@ def model_predict_tensorflow(
     image_resized_np: npt.NDArray[np.float32] = np.array(image_resized)
 
     LOGGER.info(
-        f"Image shape after resizing: {image_resized_np.shape}, dtype: {image_resized_np.dtype}, min: {image_resized_np.min()}, max: {image_resized_np.max()}"
+        f"Image shape after resizing: {image_resized_np.shape}, dtype: {image_resized_np.dtype}, "
+        f"min: {image_resized_np.min()}, max: {image_resized_np.max()}"
     )
 
     # Predict the mask
@@ -281,7 +280,7 @@ def model_predict_tensorflow(
     try:
         prediction: npt.NDArray[np.float32] = model.predict(np.expand_dims(image_resized_np, axis=(0, 3)))
         LOGGER.info(f"Unet finished predicted mask. Prediction shape: {prediction.shape}")
-    except Exception as e:
+    except Exception as e:  # pylint: disable=broad-exception-caught
         LOGGER.error(f"Unet failed to predict a mask, trying padding the image with RGB channels... Error: {e}")
         # If the model fails to predict, try padding the image with RGB channels
         image_resized_np_rgb = np.repeat(image_resized_np[:, :, np.newaxis], 3, axis=2)

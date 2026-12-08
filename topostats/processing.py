@@ -17,6 +17,7 @@ from topostats.grains import Grains
 from topostats.grainstats import GrainStats
 from topostats.io import get_out_path, save_topostats_file
 from topostats.logs.logs import LOGGER_NAME
+from topostats.measure.binding_angles import calculate_binding_angles_image
 from topostats.measure.curvature import calculate_curvature_stats_image
 from topostats.plotting import plot_crossing_linetrace_halfmax
 from topostats.plottingfuncs import (
@@ -968,6 +969,53 @@ def run_curvature_stats(
     return
 
 
+def run_binding_angles(
+    topostats_object: TopoStats,
+    binding_angles_config: dict | None = None,
+    core_out_path: Path | None = None,
+    tracing_out_path: Path | None = None,
+) -> None:
+    """
+    Calculate binding angles where DNA strands meet proteins and add them to the grain statistics.
+
+    Parameters
+    ----------
+    topostats_object : TopoStats
+        ``TopoStats`` object after grainstats and disordered tracing.
+    binding_angles_config : dict
+        Dictionary of configuration for the binding angles stage.
+    core_out_path : Path
+        Folder for the processed outputs; used to build the plot folder if ``tracing_out_path`` isn't given.
+    tracing_out_path : Path
+        This image's ``dnatracing`` folder; binding angle plots go in a ``binding_angles`` subfolder.
+    """
+    binding_angles_config = (
+        topostats_object.config["binding_angles"].copy()
+        if binding_angles_config is None
+        else binding_angles_config.copy()
+    )
+    if not binding_angles_config.pop("run"):
+        LOGGER.info(f"[{topostats_object.filename}] : Calculation of binding angles disabled.")
+        return
+    if topostats_object.grain_crops is None:
+        LOGGER.warning(f"[{topostats_object.filename}] : No grains exist. Skipping binding angles.")
+        return
+    if tracing_out_path is not None:
+        binding_angles_out_path = tracing_out_path / "binding_angles"
+    elif core_out_path is not None:
+        binding_angles_out_path = core_out_path / topostats_object.filename / "dnatracing" / "binding_angles"
+    else:
+        binding_angles_out_path = None
+    try:
+        LOGGER.info(f"[{topostats_object.filename}] : *** Binding Angles ***")
+        calculate_binding_angles_image(
+            topostats_object=topostats_object, output_dir=binding_angles_out_path, **binding_angles_config
+        )
+        LOGGER.info(f"[{topostats_object.filename}] : Binding angles stage completed successfully.")
+    except Exception as e:
+        LOGGER.error(f"[{topostats_object.filename}] : Binding angle calculation failed. Error: ", exc_info=e)
+
+
 def get_out_paths(
     image_path: Path, base_dir: Path, output_dir: Path, filename: str, plotting_config: dict, grain_dirs: bool = True
 ):
@@ -1123,6 +1171,14 @@ def process_scan(  # noqa: C901
             tracing_out_path=tracing_out_path,
             disordered_tracing_config=disordered_tracing_config,
             plotting_config=plotting_config,
+        )
+
+        # Binding angles
+        run_binding_angles(
+            topostats_object=topostats_object,
+            binding_angles_config=config["binding_angles"],
+            core_out_path=core_out_path,
+            tracing_out_path=tracing_out_path,
         )
 
         # Nodestats

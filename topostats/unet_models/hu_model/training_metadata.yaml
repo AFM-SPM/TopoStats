@@ -1,0 +1,11 @@
+source: nnU-Net v2, exported by afm-nnunet
+run: nnUNetTrainerSkelRec_50epochs
+fold: 0
+checkpoint: checkpoint_final.pth
+epochs_trained: 50
+best_ema_pseudo_dice: 0.8026118874549866
+nnunet_patch_size:
+  - 256
+  - 256
+validation_dice: 0.7427195474232839
+exported: "2026-11-30T16:21:44"

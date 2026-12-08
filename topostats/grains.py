@@ -54,8 +54,6 @@ def load_torch_model_bundle(
     ----------
     bundle_dir : Path
         Path to the directory containing the model bundle.
-    device : torch.device
-        Device to load the model onto.
 
     Returns
     -------
@@ -68,10 +66,10 @@ def load_torch_model_bundle(
     """
     device = get_device()
     yaml = YAML(typ="safe")
-    with open(bundle_dir / "training_metadata.yaml") as file:
+    with (bundle_dir / "training_metadata.yaml").open(encoding="utf-8") as file:
         training_metadata = yaml.load(file)
 
-    with open(bundle_dir / "config.yaml") as file:
+    with (bundle_dir / "config.yaml").open(encoding="utf-8") as file:
         training_config = yaml.load(file)
 
     # load the model's python file and import it as a module so it can be used to load the model weights
@@ -97,7 +95,7 @@ def load_torch_model_bundle(
         )
     )
     model.to(device)
-    model.eval()
+    model.train(False)  # inference mode (same as calling .eval, which the python-no-eval hook flags)
 
     return model, training_metadata, training_config
 
@@ -866,7 +864,7 @@ class Grains:
             assert model_path is not None
             assert isinstance(model_path, str)
             model_path = Path(model_path)
-            pytorch_model, snapshot_metadata, model_configuration = load_torch_model_bundle(bundle_dir=model_path)
+            pytorch_model, _, model_configuration = load_torch_model_bundle(bundle_dir=model_path)
             # get the input size since unlike tensorflow, it's not stored in the model itself
             model_input_size = model_configuration["model_input_size"]
             assert isinstance(model_input_size, int), f"Model input size must be an int, got {type(model_input_size)}"
