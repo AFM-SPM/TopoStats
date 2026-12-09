@@ -445,11 +445,6 @@ DEFAULT_CONFIG_SCHEMA = Schema(
             "protein_class": int,
             "min_dna_size_px": lambda n: n >= 0,
             "protein_dilation_px": lambda n: n >= 0,
-            "plot": Or(
-                True,
-                False,
-                error="Invalid value in config for 'binding_angles.plot', valid values are 'True' or 'False'",
-            ),
         },
         "plotting": {
             "run": Or(
@@ -489,6 +484,7 @@ DEFAULT_CONFIG_SCHEMA = Schema(
                     "nodestats",
                     "ordered_tracing",
                     "splining",
+                    "binding_angles",
                     error="Invalid value in config for 'plotting.image_set', valid values are 'all' or 'core'",
                 )
             ],

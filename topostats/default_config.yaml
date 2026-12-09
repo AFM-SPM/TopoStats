@@ -138,9 +138,8 @@ binding_angles:
   follow_distance_nm: 3.0 # How far to follow each DNA strand out from the protein edge, in nm.
   dna_class: 1 # Mask class of the DNA.
   protein_class: 2 # Mask class of the protein.
-  min_dna_size_px: 500 # Skip grains whose largest DNA piece is smaller than this, in pixels.
+  min_dna_size_px: 0 # Skip grains whose largest DNA piece is smaller than this, in pixels.
   protein_dilation_px: 2 # Grow each protein by this many pixels before finding where strands meet it.
-  plot: true
 plotting:
   run: true # Options : true, false
   style: topostats.mplstyle # Options : topostats.mplstyle or path to a matplotlibrc params file
@@ -148,7 +147,7 @@ plotting:
   savefig_dpi: 100 # Options : null (defaults to the value in topostats/plotting_dictionary.yaml), see https://afm-spm.github.io/TopoStats/main/configuration.html#further-customisation and https://matplotlib.org/stable/api/_as_gen/matplotlib.pyplot.savefig.html
   pixel_interpolation: null # Options : https://matplotlib.org/stable/gallery/images_contours_and_fields/interpolation_methods.html
   grain_crop_plot_size_nm: -1 # Size in nm of the square cropped grain images if using the grains image set. If -1, will use the grain's default bounding box size.
-  image_set: # Options : all, core, filters, grains, grain_crops, disordered_tracing, nodestats, ordered_tracing, splining. Uncomment to include
+  image_set: # Options : all, core, filters, grains, grain_crops, disordered_tracing, nodestats, ordered_tracing, splining, binding_angles. Uncomment to include
     # - all
     - core
     # - filters
@@ -159,6 +158,7 @@ plotting:
     # - ordered_tracing
     # - splining
     # - curvature
+    # - binding_angles
   zrange: [null, null] # low and high height range for core images (can take [null, null]). low <= high
   colorbar: true # Options : true, false
   trace_linewidth: 1.0 # Linewidth for spline and cuvature traces.
