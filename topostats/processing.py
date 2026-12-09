@@ -979,44 +979,72 @@ def run_grain_qa(  # noqa: C901
     grain_qa_config : dict
         Dictionary configuration for running the QA stage.
     """
-    qa_method: str = grain_qa_config["qa_method"]
-    minimum = grain_qa_config["min"]
-    maximum = grain_qa_config["max"]
-    assert isinstance(qa_method, str)
+    qa_steps = grain_qa_config["qa_steps"]
     if grain_qa_config["run"]:
         LOGGER.info(f"[{topostats_object.filename}] : *** Grain QA ***")
         for _grain_number, grain_crop in topostats_object.require_grain_crops().items():
-            if qa_method == "total_contour_length":
-                total_contour_length = None
-                for class_index, class_stats in grain_crop.stats.items():
-                    for molecule_index, _ in class_stats.items():
-                        if grain_crop.stats[class_index][molecule_index].get("total_contour_length") is not None:
-                            total_contour_length = grain_crop.stats[class_index][molecule_index]["total_contour_length"]
-                            break
-                if total_contour_length is not None:
-                    failed = False
-                    if minimum is not None:
-                        if total_contour_length < minimum:
-                            grain_crop.grain_qa_result.status = "fail"
-                            grain_crop.grain_qa_result.reason = grain_crop.grain_qa_result.reason + (
-                                f"  total contour length {total_contour_length} < minimum {minimum}"
-                            )
-                            failed = True
-                    if maximum is not None:
-                        if total_contour_length > maximum:
-                            grain_crop.grain_qa_result.status = "fail"
-                            grain_crop.grain_qa_result.reason = grain_crop.grain_qa_result.reason + (
-                                f"  total contour length {total_contour_length} > maximum {maximum}"
-                            )
-                            failed = True
-                    if not failed:
-                        grain_crop.grain_qa_result.status = "pass"
-                        grain_crop.grain_qa_result.reason = "total contour length within bounds"
+            failed = False
+            for method, minimum_maximum in qa_steps.items():
+                minimum = minimum_maximum.get("minimum")
+                maximum = minimum_maximum.get("maximum")
+                if method == "total_contour_length":
+                    total_contour_length = None
+                    for class_index, class_stats in grain_crop.stats.items():
+                        for molecule_index, _ in class_stats.items():
+                            if grain_crop.stats[class_index][molecule_index].get("total_contour_length") is not None:
+                                total_contour_length = grain_crop.stats[class_index][molecule_index][
+                                    "total_contour_length"
+                                ]
+                                break
+                    if total_contour_length is not None:
+                        if minimum is not None:
+                            if total_contour_length < minimum:
+                                grain_crop.grain_qa_result.status = "fail"
+                                grain_crop.grain_qa_result.reason = grain_crop.grain_qa_result.reason + (
+                                    f"  total contour length {total_contour_length} < minimum {minimum}"
+                                )
+                                failed = True
+                        if maximum is not None:
+                            if total_contour_length > maximum:
+                                grain_crop.grain_qa_result.status = "fail"
+                                grain_crop.grain_qa_result.reason = grain_crop.grain_qa_result.reason + (
+                                    f"  total contour length {total_contour_length} > maximum {maximum}"
+                                )
+                                failed = True
+                    else:
+                        grain_crop.grain_qa_result.status = "fail"
+                        grain_crop.grain_qa_result.reason = grain_crop.grain_qa_result.reason + (
+                            "total contour length not found"
+                        )
+                elif method == "num_mols":
+                    num_mols = None
+                    for _class_index, class_stats in grain_crop.stats.items():
+                        for _subgrain_index, subgrain_stats in class_stats.items():
+                            if subgrain_stats.get("num_mols") is not None:
+                                num_mols = subgrain_stats.get("num_mols")
+                                break
+                    if num_mols is not None:
+                        if minimum is not None:
+                            if num_mols < minimum:
+                                grain_crop.grain_qa_result.status = "fail"
+                                grain_crop.grain_qa_result.reason = grain_crop.grain_qa_result.reason + (
+                                    f"  num mols {num_mols} < minimum {minimum}"
+                                )
+                                failed = True
+                        if maximum is not None:
+                            if num_mols > maximum:
+                                grain_crop.grain_qa_result.status = "fail"
+                                grain_crop.grain_qa_result.reason = grain_crop.grain_qa_result.reason + (
+                                    f"  num mols {num_mols} > maximum {maximum}"
+                                )
+                    else:
+                        grain_crop.grain_qa_result.status = "fail"
+                        grain_crop.grain_qa_result.reason = grain_crop.grain_qa_result.reason + ("num_mols not found")
                 else:
-                    grain_crop.grain_qa_result.status = "fail"
-                    grain_crop.grain_qa_result.reason = "total contour length not found"
-            else:
-                raise ValueError(f"Unknown QA method: {qa_method}")
+                    raise ValueError(f"Unknown QA method: {method}")
+
+            if not failed:
+                grain_crop.grain_qa_result.status = "pass"
 
 
 def temp_construct_molecules(

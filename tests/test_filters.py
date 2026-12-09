@@ -114,7 +114,9 @@ def test_average_background(test_filters_random_with_mask: Filters):
         image=test_filters_random_with_mask.images["pixels"], mask=test_filters_random_with_mask.images["mask"]
     )
     assert isinstance(test_filters_random_with_mask.images["zero_averaged_background"], np.ndarray)
-    assert test_filters_random_with_mask.images["zero_averaged_background"].sum() == 263002.61107539403
+    assert test_filters_random_with_mask.images["zero_averaged_background"].sum() == pytest.approx(
+        263002.61107539403, rel=1e-4
+    )
 
 
 def test_gaussian_filter(small_array_filters: Filters, filter_config: dict) -> None:

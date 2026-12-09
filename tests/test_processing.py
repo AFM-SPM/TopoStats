@@ -35,55 +35,55 @@ RESOURCES = BASE_DIR / "tests/resources"
 # pylint: disable=too-many-positional-arguments
 
 
-def test_debug_process_file(tmp_path) -> None:
-    """Debug processing a file."""
-    import copy
-    import importlib.resources as pkg_resources
+# def test_debug_process_file(tmp_path) -> None:
+#     """Debug processing a file."""
+#     import copy
+#     import importlib.resources as pkg_resources
 
-    import yaml
+#     import yaml
 
-    import topostats
-    from topostats.io import read_yaml
+#     import topostats
+#     from topostats.io import read_yaml
 
-    # config
-    config_path = Path("/Users/sylvi/topo_data/debugging-damage-into-main/config.yaml")
-    assert config_path.exists()
-    original_config = read_yaml(config_path)
-    plotting_dictionary = pkg_resources.open_text(topostats, "plotting_dictionary.yaml")
-    original_config["plotting"]["plot_dict"] = yaml.safe_load(plotting_dictionary.read())
+#     # config
+#     config_path = Path("/Users/sylvi/topo_data/debugging-damage-into-main/config.yaml")
+#     assert config_path.exists()
+#     original_config = read_yaml(config_path)
+#     plotting_dictionary = pkg_resources.open_text(topostats, "plotting_dictionary.yaml")
+#     original_config["plotting"]["plot_dict"] = yaml.safe_load(plotting_dictionary.read())
 
-    # data
+#     # data
 
-    datafiles = Path("/Users/sylvi/topo_data/debugging-damage-into-main/data/").glob("*.topostats")
-    scans = LoadScans(list(datafiles), channel="Height", config=original_config)
-    scans.get_data()
-    image_dict = scans.img_dict
-    print(f"num images: {len(image_dict)}")
-    for filename, topo_image in image_dict.items():
+#     datafiles = Path("/Users/sylvi/topo_data/debugging-damage-into-main/data/").glob("*.topostats")
+#     scans = LoadScans(list(datafiles), channel="Height", config=original_config)
+#     scans.get_data()
+#     image_dict = scans.img_dict
+#     print(f"num images: {len(image_dict)}")
+#     for filename, topo_image in image_dict.items():
 
-        print()
-        print(f"PROCESSING IMAGE {filename}")
-        print()
+#         print()
+#         print(f"PROCESSING IMAGE {filename}")
+#         print()
 
-        config = copy.deepcopy(original_config)
+#         config = copy.deepcopy(original_config)
 
-        _, _, _, _, _, _, _, _ = process_scan(
-            topostats_object=topo_image,
-            base_dir=BASE_DIR,
-            filter_config=config["filter"],
-            grains_config=config["grains"],
-            grainstats_config=config["grainstats"],
-            disordered_tracing_config=config["disordered_tracing"],
-            nodestats_config=config["nodestats"],
-            ordered_tracing_config=config["ordered_tracing"],
-            splining_config=config["splining"],
-            curvature_config=config["curvature"],
-            defects_config=config["defects"],
-            plotting_config=config["plotting"],
-            grain_qa_config=config["grain_qa"],
-            grain_zoom_in_config=config["grain_zoom_ins"],
-            output_dir=tmp_path,
-        )
+#         _, _, _, _, _, _, _, _ = process_scan(
+#             topostats_object=topo_image,
+#             base_dir=BASE_DIR,
+#             filter_config=config["filter"],
+#             grains_config=config["grains"],
+#             grainstats_config=config["grainstats"],
+#             disordered_tracing_config=config["disordered_tracing"],
+#             nodestats_config=config["nodestats"],
+#             ordered_tracing_config=config["ordered_tracing"],
+#             splining_config=config["splining"],
+#             curvature_config=config["curvature"],
+#             defects_config=config["defects"],
+#             plotting_config=config["plotting"],
+#             grain_qa_config=config["grain_qa"],
+#             grain_zoom_in_config=config["grain_zoom_ins"],
+#             output_dir=tmp_path,
+#         )
 
 
 def test_process_scan(tmp_path, process_scan_config: dict, load_scan_data: LoadScans, snapshot) -> None:
