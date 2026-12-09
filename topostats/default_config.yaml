@@ -1,5 +1,7 @@
 base_dir: ./topostats/hu_spm # Directory in which to search for data files
 output_dir: ./hu_output # Directory to output results to
+base_dir: ./topostats/hu_spm # Directory in which to search for data files
+output_dir: ./hu_output # Directory to output results to
 log_level: info # Verbosity of output. Options: warning, error, info, debug
 cores: 2 # Number of CPU cores to utilise for processing multiple files simultaneously.
 file_ext: .spm # File extension of the data files.
@@ -64,7 +66,19 @@ grains:
     upper_norm_bound: 15.0
     lower_norm_bound: -1.0
     remove_disconnected_grains: true
+    model_path: "./topostats/unet_models/hu_model"
+    model_type: "pytorch" # Options: "tensorflow", "pytorch"
+    upper_norm_bound: 15.0
+    lower_norm_bound: -1.0
+    remove_disconnected_grains: true
     confidence: 0.5 # Confidence threshold for the UNet model. Smaller is more generous, larger is more strict.
+  # unet_config:
+  #   model_path: null # Path to a trained U-Net model
+  #   model_type: "pytorch" # Options: "tensorflow", "pytorch"
+  #   upper_norm_bound: 5.0 # Upper bound for normalisation of input data. This should be slightly higher than the maximum desired / expected height of grains.
+  #   lower_norm_bound: -1.0 # Lower bound for normalisation of input data. This should be slightly lower than the minimum desired / expected height of the background.
+  #   remove_disconnected_grains: true # Whether to remove grains in the crop that don't touch the original grain mask.
+  #   confidence: 0.5 # Confidence threshold for the UNet model. Smaller is more generous, larger is more strict.
   # unet_config:
   #   model_path: null # Path to a trained U-Net model
   #   model_type: "pytorch" # Options: "tensorflow", "pytorch"
