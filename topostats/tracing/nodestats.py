@@ -171,6 +171,8 @@ class nodeStats:
             self.analyse_nodes(max_branch_length=self.branch_pairing_length)
             self.compile_metrics()
         else:
+            # endure self.grain_crop.skeleton is set even if no crossings are found
+            self.grain_crop.skeleton = self.skeleton
             LOGGER.debug(f"[{self.filename}] : Nodestats - {self.n_grain} has no crossings.")
         # Add the number of nodes to the grain's stats for all of its subgrains.
         for subgrains in self.grain_crop.stats.values():
