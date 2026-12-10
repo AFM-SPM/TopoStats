@@ -274,6 +274,7 @@ class GrainStats:
                             * pixel_to_nm_scaling**2
                             * (self.metre_scaling_factor**3),
                             "area": subgrain_region.area * area_scaling_factor,
+                            "perimeter": subgrain_region.perimeter * length_scaling_factor,
                             "area_cartesian_bbox": subgrain_region.area_bbox * area_scaling_factor,
                             "smallest_bounding_width": smallest_bounding_width * length_scaling_factor,
                             "smallest_bounding_length": smallest_bounding_length * length_scaling_factor,

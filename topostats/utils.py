@@ -24,6 +24,7 @@ COLUMN_SETS = {
         "class_name",
         "subgrain_number",
         "area",
+        "perimeter",
         "area_cartesian_bbox",
         "aspect_ratio",
         "bending_angle",
@@ -259,7 +260,8 @@ def get_grain_thresholds(  # noqa: C901
     # Raise error if no thresholds can be found
     if not thresholds:
         raise ValueError(
-            "threshold list is empty. Ensure thresholds have been entered in the config for the selected threshold method."
+            "threshold list is empty."
+            "Ensure thresholds have been entered in the config for the selected threshold method."
         )
     return thresholds
 
