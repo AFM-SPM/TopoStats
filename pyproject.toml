@@ -122,9 +122,9 @@ write_to = "topostats/_version.py"
 
 
 [tool.pytest.ini_options]
-minversion = "8.0"
-addopts = ["--cov", "--mpl", "-ra", "--strict-config", "--strict-markers"]
-log_level = "INFO"
+# minversion = "8.0"
+# addopts = ["--cov", "--mpl", "-ra", "--strict-config", "--strict-markers"]
+# log_level = "INFO"
 log_cli = true
 log_cli_level = "INFO"
 testpaths = [

@@ -1137,10 +1137,13 @@ def plot_grains(
     for _grain_number, grain_crop in topostats_object.require_grain_crops().items():
         if grain_crop.grain_qa_result.status == "not_run":
             save_dir = core_out_path / "QA" / "not_run"
+            title = grain_crop.unique_grain_id
         elif grain_crop.grain_qa_result.status == "pass":
             save_dir = core_out_path / "QA" / "pass"
+            title = grain_crop.unique_grain_id + "\nPASS"
         elif grain_crop.grain_qa_result.status == "fail":
             save_dir = core_out_path / "QA" / "fail"
+            title = grain_crop.unique_grain_id + "\nFAIL\n" + grain_crop.grain_qa_result.reason
         else:
             raise ValueError(f"Unknown grain QA result: {grain_crop.grain_qa_result.status}")
         save_dir.mkdir(exist_ok=True, parents=True)
@@ -1151,6 +1154,7 @@ def plot_grains(
             vmax=plotting_config["zrange"][1],
             save_path=save_path,
             show=False,
+            title=title,
         )
 
 

@@ -652,10 +652,6 @@ def splining_image(
                             )
                         # Add statistics to Molecule object
                         molecule.splined_coords = splined_data
-                        grain_crop_size = grain_crop.image.shape
-                        debug_image_spline = np.zeros((grain_crop_size[0], grain_crop_size[1]), dtype=np.uint8)
-                        for coord in splined_data:
-                            debug_image_spline[int(coord[0]), int(coord[1])] = True
                         molecule.end_to_end_distance = tracing_stats["end_to_end_distance"]
                         molecule.contour_length = tracing_stats["contour_length"]
                         total_contour_length += molecule.contour_length

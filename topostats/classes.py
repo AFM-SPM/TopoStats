@@ -689,12 +689,13 @@ class GrainCrop:
         linemode: Literal["smoothed_trace", "curvature", "none"] = "none",
         linewidth: float = 1.0,
         save_path: Path | None = None,
-        figsize: tuple[float, float] = (5, 5),
+        figsize: tuple[float, float] = (10, 10),
         show: bool = False,
         cmap: plt.Colormap | None = None,
         vmin: float | None = None,
         vmax: float | None = None,
         curvature_norm_bounds: tuple[float, float] = (0.0, 0.1),
+        title: str = "",
     ) -> None:
         """
         Plot the grain crop with optional overlays.
@@ -711,13 +712,15 @@ class GrainCrop:
             Path to save the plot.
         show : bool, optional
             Whether to show the plot.
+        title : str, optional
+            Title for the plot.
         """
 
         def tick_px_to_nm_formatter(pixels: float, pos) -> str:
             """Format tick labels from pixels to nanometres."""
             return f"{pixels * self.pixel_to_nm_scaling:.0f}"
 
-        _fig, ax = plt.subplots(figsize=figsize)
+        fig, ax = plt.subplots(figsize=figsize)
         ax.imshow(self.image, cmap=cmap, vmin=vmin, vmax=vmax)
         ax.imshow(self.mask[:, :, 1], alpha=mask_alpha)
         if linemode == "smoothed_trace":
@@ -763,6 +766,8 @@ class GrainCrop:
         ax.set_xlabel("nm")
         ax.yaxis.set_major_formatter(FuncFormatter(tick_px_to_nm_formatter))
         ax.set_ylabel("nm")
+        ax.set_title(title, wrap=True)
+        fig.tight_layout()
         if save_path is not None:
             plt.savefig(save_path)
         if show:

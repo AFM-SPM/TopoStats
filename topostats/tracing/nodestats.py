@@ -897,6 +897,16 @@ class nodeStats:
             matched_branches[i].fwhm, matched_branches[i].fwhm_half_maxs, matched_branches[i].fwhm_peaks = (
                 nodeStats.calculate_fwhm(heights, distances)
             )
+        
+        debug_image = image.copy()
+        for i, (branch_1, branch_2) in enumerate(pairs):
+            branch_1_coords, branch_2_coords = nodeStats.order_branches(
+                ordered_branches[branch_1], ordered_branches[branch_2]
+            )
+
+            # add the coords to the mask
+            debug_image[branch_1_coords[:, 0], branch_1_coords[:, 1]] = i * 10
+            debug_image[branch_2_coords[:, 0], branch_2_coords[:, 1]] = i * 10
 
         return matched_branches, masked_image
 
@@ -1759,6 +1769,11 @@ def nodestats_image(
         LOGGER.info(f"[{topostats_object.filename}] : There are {len(topostats_object.grain_crops)} grains")
         for n_grain, grain_crop in topostats_object.grain_crops.items():
             nodestats = None  # reset the nodestats variable
+            if (
+                grain_crop.unique_grain_id
+                == "2025112_TAF_Cs137_TE_50_percent_damage_sample_3_tip_3.0_00023.spm_225_x_215_y"
+            ):
+                print("debug from here")
             if grain_crop.disordered_trace is not None:
                 try:
                     nodestats = nodeStats(

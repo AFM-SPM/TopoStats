@@ -46,7 +46,7 @@ def test_debug_process_file(tmp_path) -> None:
     from topostats.io import read_yaml
 
     # config
-    config_path = Path("/Users/sylvi/topo_data/debugging/config.yaml")
+    config_path = Path("/Users/sylvi/topo_data/debugging-tracing-overhaul/config.yaml")
     assert config_path.exists()
     original_config = read_yaml(config_path)
     plotting_dictionary = pkg_resources.open_text(topostats, "plotting_dictionary.yaml")
@@ -54,10 +54,11 @@ def test_debug_process_file(tmp_path) -> None:
 
     # data
 
-    datafiles = Path("/Users/sylvi/topo_data/debugging/data/").glob("*.topostats")
+    datafiles = Path("/Users/sylvi/topo_data/debugging-tracing-overhaul/data/").glob("*.topostats")
     scans = LoadScans(list(datafiles), channel="Height", config=original_config)
     scans.get_data()
     image_dict = scans.img_dict
+    print(f"num images: {len(image_dict)}")
     for filename, topo_image in image_dict.items():
 
         print()
@@ -78,6 +79,7 @@ def test_debug_process_file(tmp_path) -> None:
             ordered_tracing_config=config["ordered_tracing"],
             splining_config=config["splining"],
             curvature_config=config["curvature"],
+            grain_qa_config=config["grain_qa"],
             plotting_config=config["plotting"],
             output_dir=tmp_path,
         )
