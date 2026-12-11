@@ -1323,6 +1323,14 @@ def process_scan(  # noqa: C901
     )
 
     plotting_config = add_pixel_to_nm_to_plotting_config(plotting_config, topostats_object.pixel_to_nm_scaling)
+
+    # Whole image vetting
+    if topostats_object.pixel_to_nm_scaling > config["maximum_pixel_to_nm_scaling"]:
+        raise ValueError(
+            f"[{topostats_object.filename}] : Pixel to nm scaling {topostats_object.pixel_to_nm_scaling} exceeds the "
+            f"maximum allowed value of {config['maximum_pixel_to_nm_scaling']}."
+        )
+
     # Flatten Image
     run_filters(
         topostats_object=topostats_object,

@@ -63,6 +63,11 @@ DEFAULT_CONFIG_SCHEMA = Schema(
         "output_stats": Or(
             "basic", "full", error="Invalid value for 'output_stats', valid values are 'full' or 'basic'."
         ),
+        "maximum_pixel_to_nm_scaling": Or(
+            None,
+            lambda n: n > 0,
+            error="Invalid value in config for 'maximum_pixel_to_nm_scaling', valid values are 'None' or a positive float.",
+        ),
         "loading": {
             "channel": str,
             "extract": Or(

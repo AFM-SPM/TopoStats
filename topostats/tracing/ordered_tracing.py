@@ -1494,6 +1494,7 @@ def ordered_tracing_new(  # noqa: C901
         raise NotImplementedError("Attempted fix for fully connected graphs with odd nodes is not implemented yet.")
     elif grain_type == "not_fully_connected":
         print("Tracing method: Not fully connected")
+        raise NotImplementedError("Tracing for not fully connected graphs is not implemented yet.")
     else:
         raise ValueError(f"Unknown grain type: {grain_type}")
 

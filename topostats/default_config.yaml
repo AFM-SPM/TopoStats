@@ -4,6 +4,7 @@ log_level: info # Verbosity of output. Options: warning, error, info, debug
 cores: 2 # Number of CPU cores to utilise for processing multiple files simultaneously.
 file_ext: .spm # File extension of the data files.
 output_stats: full # Options : basic (image, grain), full (image, grain, molecule, branch)
+maximum_pixel_to_nm_scaling: null # Maximum pixel to nm scaling allowed for images to be processed. (Higher is lower resolution). A good default for DNA is around 1.1 - 0.6.
 loading:
   channel: Height # Channel to pull data from in the data files.
   extract: raw # Array to extract when loading .topostats files.
