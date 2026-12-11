@@ -1013,6 +1013,7 @@ def run_grain_qa(  # noqa: C901
                                 failed = True
                     else:
                         grain_crop.grain_qa_result.status = "fail"
+                        failed = True
                         grain_crop.grain_qa_result.reason = grain_crop.grain_qa_result.reason + (
                             "total contour length not found"
                         )
@@ -1039,6 +1040,7 @@ def run_grain_qa(  # noqa: C901
                                 )
                     else:
                         grain_crop.grain_qa_result.status = "fail"
+                        failed = True
                         grain_crop.grain_qa_result.reason = grain_crop.grain_qa_result.reason + ("num_mols not found")
                 else:
                     raise ValueError(f"Unknown QA method: {method}")
