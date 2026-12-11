@@ -1767,7 +1767,7 @@ def nodestats_image(
                         pair_odd_branches=pair_odd_branches,
                     )
                     _, node_image_dict = nodestats.get_node_stats()
-                    LOGGER.info(f"[{topostats_object.filename}] : Nodestats processed {n_grain + 1}")
+                    LOGGER.info(f"[{topostats_object.filename}] : Nodestats processed grain{n_grain}")
 
                     # compile images
                     nodestats_images = {
@@ -1790,6 +1790,10 @@ def nodestats_image(
                         "Please consider raising an issue on GitHub. Error: ",
                         exc_info=e,
                     )
+            else:
+                LOGGER.warning(
+                    f"[{topostats_object.filename}] : Grain {n_grain} has no disordered trace, skipping nodestats."
+                )
         # Add full image plots to dictionary
         if topostats_object.full_image_plots is None:
             topostats_object.full_image_plots = nodestats_full_images

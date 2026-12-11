@@ -360,7 +360,9 @@ class OrderedTraceNodestats:  # pylint: disable=too-many-instance-attributes
                 prev_segment = trace_segment.copy()  # update previous segment
                 trace_segment_z = np.column_stack(
                     (trace_segment, np.ones((len(trace_segment), 1)) * zs[coord_idx])
-                ).astype(np.int32)  # add z's
+                ).astype(
+                    np.int32
+                )  # add z's
                 coord_trace = np.append(coord_trace, trace_segment_z.astype(np.int32), axis=0)
 
                 # obtain a reduced coord version of the traces for Topoly
@@ -369,7 +371,9 @@ class OrderedTraceNodestats:  # pylint: disable=too-many-instance-attributes
                 )  # reducing rows here ensures no segments are skipped
                 simple_trace_temp_z = np.column_stack(
                     (simple_trace_temp, np.ones((len(simple_trace_temp), 1)) * zs[coord_idx])
-                ).astype(np.int32)  # add z's
+                ).astype(
+                    np.int32
+                )  # add z's
                 simple_trace = np.append(simple_trace, simple_trace_temp_z, axis=0)
 
                 x, y = coord_trace[-1, :2]
@@ -931,9 +935,9 @@ def create_single_trace(  # noqa: C901
             f"all pairing options for vertex {vertex_index} | all endpoints: {all_endpoint_indexes}: {all_pairing_options}"
         )
         # Associate costs with these pairings
-        all_pairing_options_with_costs: list[
-            tuple[list[tuple[str, str]], float]
-        ] = []  # list of (pairing_option, cost) tuples
+        all_pairing_options_with_costs: list[tuple[list[tuple[str, str]], float]] = (
+            []
+        )  # list of (pairing_option, cost) tuples
         for pairing_option in all_pairing_options:
             cost = 0
             for in_endpoint, out_endpoint, confidence in suggestions:
@@ -961,9 +965,9 @@ def create_single_trace(  # noqa: C901
 
     # Create a simple mapping between vertex index and the pairing options with costs for that vertex - just
     # for simplicity with handling the itertools product later on
-    vertex_pairing_options_with_costs: dict[
-        int, list[tuple[int, float]]
-    ] = {}  # vertex_index -> list of (pairing_option_index, cost) tuples
+    vertex_pairing_options_with_costs: dict[int, list[tuple[int, float]]] = (
+        {}
+    )  # vertex_index -> list of (pairing_option_index, cost) tuples
     for vertex_index, pairing_options_with_costs in vertex_permutations_with_costs.items():
         vertex_pairing_options_with_costs[vertex_index] = []
         # For each pairing option with cost, add that
@@ -1084,9 +1088,9 @@ def create_single_trace(  # noqa: C901
                     f"{current_branch_end_endpoint_id} - this should not happen, as the pairing option should "
                     "contain all endpoints for this node"
                 )
-            assert next_branch_start_endpoint_id is not None, (
-                f"Could not find a pair for endpoint {current_branch_end_endpoint_id}"
-            )
+            assert (
+                next_branch_start_endpoint_id is not None
+            ), f"Could not find a pair for endpoint {current_branch_end_endpoint_id}"
             print(f"  next_branch_start_endpoint_id: {next_branch_start_endpoint_id}")
 
             current_branch_start_endpoint_id = next_branch_start_endpoint_id
@@ -1104,9 +1108,9 @@ def create_single_trace(  # noqa: C901
         )
         # Try the next one
 
-    assert found_single_cycle, (
-        "Could not find a single cycle with any of the global pairing options - this should never happen"
-    )
+    assert (
+        found_single_cycle
+    ), "Could not find a single cycle with any of the global pairing options - this should never happen"
     print(f"cycles: {cycles}")
 
     # Construct a list of Endpoint objects for the trace, rather than just indexes
@@ -1127,6 +1131,7 @@ def ordered_tracing_new(  # noqa: C901
     """Run new ordered tracing."""
     nodes = grain_crop.nodes
     skeleton = grain_crop.skeleton
+    assert skeleton is not None, "Grain skeleton is None, cannot perform ordered tracing"
 
     # Check what kind of grain we have
     convolved_skeleton = convolve_skeleton(skeleton.astype(bool))
@@ -1205,9 +1210,9 @@ def ordered_tracing_new(  # noqa: C901
                     continue
                 if branch_image[neighbour_coord[0], neighbour_coord[1]] == 1:
                     neighbour_coords.append(neighbour_coord)
-        assert len(neighbour_coords) == 2, (
-            f"Branch 1 does not have exactly 2 neightbours initially, this should not happen: {neighbour_coords}"
-        )
+        assert (
+            len(neighbour_coords) == 2
+        ), f"Branch 1 does not have exactly 2 neightbours initially, this should not happen: {neighbour_coords}"
         # Just pick the first one, doesn't matter which.
         next_coord = neighbour_coords[0]
         # set the pixel to 0 so we don't revisit it
@@ -1234,9 +1239,9 @@ def ordered_tracing_new(  # noqa: C901
             neighbour_coords = [coord for coord in neighbour_coords if coord != trace[-2]]
             if len(neighbour_coords) == 0:
                 break
-            assert len(neighbour_coords) == 1, (
-                f"Branch 1 does not have exactly 1 neighbour, this should not happen: {neighbour_coords}"
-            )
+            assert (
+                len(neighbour_coords) == 1
+            ), f"Branch 1 does not have exactly 1 neighbour, this should not happen: {neighbour_coords}"
             next_coord = neighbour_coords[0]
             # set the pixel to 0 so we don't revisit it
             branch_image[next_coord[0], next_coord[1]] = 0
@@ -1246,9 +1251,9 @@ def ordered_tracing_new(  # noqa: C901
         # Get the endpoints of the branch by convolving the branch
         convolved_branch = convolve_skeleton(branch_image.astype(bool))
         endpoints_coords = np.argwhere(convolved_branch == 1)
-        assert len(endpoints_coords) == 2, (
-            f"Branch 1 does not have exactly 2 endpoints, this should not happen: {endpoints_coords}"
-        )
+        assert (
+            len(endpoints_coords) == 2
+        ), f"Branch 1 does not have exactly 2 endpoints, this should not happen: {endpoints_coords}"
         trace: list[tuple[int, int]] = [tuple(endpoints_coords[0]), tuple(endpoints_coords[1])]
         # Now trace from one endpoint to the other
         current_coord = endpoints_coords[0]
@@ -1277,9 +1282,9 @@ def ordered_tracing_new(  # noqa: C901
             if len(neighbour_coords) == 0:
                 # End of the trace
                 break
-            assert len(neighbour_coords) == 1, (
-                f"Branch 1 does not have exactly 1 neighbour, this should not happen: {neighbour_coords}"
-            )
+            assert (
+                len(neighbour_coords) == 1
+            ), f"Branch 1 does not have exactly 1 neighbour, this should not happen: {neighbour_coords}"
             next_coord = neighbour_coords[0]
             # set the pixel to 0 so we don't revisit it
             branch_image[next_coord[0], next_coord[1]] = 0
@@ -1297,9 +1302,9 @@ def ordered_tracing_new(  # noqa: C901
             branch_mask = np.where(labelled_grain_branches_image_with_nodes == branch_id, 1, 0)
             convolved_branch = convolve_skeleton(branch_mask.astype(bool))
             endpoints_coords = np.argwhere(convolved_branch == 2)
-            assert len(endpoints_coords) == 2, (
-                f"Branch {branch_id} does not have exactly 2 endpoints, this should not happen: {endpoints_coords}"
-            )
+            assert (
+                len(endpoints_coords) == 2
+            ), f"Branch {branch_id} does not have exactly 2 endpoints, this should not happen: {endpoints_coords}"
             # Find which node the endpoints are touching
             for endpoint_index, endpoint_coord in enumerate(endpoints_coords):
                 node_indices: list[int] = []
@@ -1320,9 +1325,9 @@ def ordered_tracing_new(  # noqa: C901
                         for neighbour_pixel in endpoint_neighbour_pixels
                     ):
                         node_indices.append(node_index)
-                assert len(node_indices) == 1, (
-                    f"endpoint {endpoint_id} of branch {branch_id} is not connected to exactly 1 node: {node_indices}"
-                )
+                assert (
+                    len(node_indices) == 1
+                ), f"endpoint {endpoint_id} of branch {branch_id} is not connected to exactly 1 node: {node_indices}"
                 endpoints.append(
                     Endpoint(
                         id=endpoint_id,
@@ -1397,9 +1402,9 @@ def ordered_tracing_new(  # noqa: C901
             trace.append((branch_start_endpoint.coords[0], branch_start_endpoint.coords[1]))
             branch_end_endpoint = endpoint_connections.pop(0)
             # Check that the two endpoints are of the same branch
-            assert branch_start_endpoint.branch_id == branch_end_endpoint.branch_id, (
-                f"Endpoints {branch_start_endpoint} and {branch_end_endpoint} are not of the same branch"
-            )
+            assert (
+                branch_start_endpoint.branch_id == branch_end_endpoint.branch_id
+            ), f"Endpoints {branch_start_endpoint} and {branch_end_endpoint} are not of the same branch"
 
             current_branch_id = branch_start_endpoint.branch_id
 
@@ -1669,7 +1674,7 @@ def ordered_tracing_image(  # noqa: C901
 
                 ordered_trace_full_images["ordered_traces"][
                     grain_crop.bbox[0] : grain_crop.bbox[2], grain_crop.bbox[1] : grain_crop.bbox[3]
-                ][ordered_trace_coords[:, 0], ordered_trace_coords[:, 1]] = np.arange(len(ordered_trace_coords)) + 1
+                ][ordered_trace_coords[:, 0], ordered_trace_coords[:, 1]] = (np.arange(len(ordered_trace_coords)) + 1)
                 ordered_trace_full_images["all_molecules"] = ordered_trace_full_images["ordered_traces"]
                 ordered_trace_full_images["over_under"] = np.zeros_like(topostats_object.image)
                 ordered_trace_full_images["trace_segments"] = np.zeros_like(topostats_object.image)
