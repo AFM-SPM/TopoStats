@@ -1324,13 +1324,6 @@ def process_scan(  # noqa: C901
 
     plotting_config = add_pixel_to_nm_to_plotting_config(plotting_config, topostats_object.pixel_to_nm_scaling)
 
-    # Whole image vetting
-    if topostats_object.pixel_to_nm_scaling > config["maximum_pixel_to_nm_scaling"]:
-        raise ValueError(
-            f"[{topostats_object.filename}] : Pixel to nm scaling {topostats_object.pixel_to_nm_scaling} exceeds the "
-            f"maximum allowed value of {config['maximum_pixel_to_nm_scaling']}."
-        )
-
     # Flatten Image
     run_filters(
         topostats_object=topostats_object,
@@ -1950,7 +1943,12 @@ def check_run_steps(  # noqa: C901
 
 
 def completion_message(
-    config: dict, img_files: list, summary_config: dict, images_processed: int, start_time: datetime
+    config: dict,
+    img_files: list,
+    summary_config: dict,
+    images_processed: int,
+    start_time: datetime,
+    skipped_images: list[tuple[str, str]],
 ) -> None:
     """
     Print a completion message summarising images processed.
@@ -1967,6 +1965,8 @@ def completion_message(
         Pandas DataFrame of results.
     start_time : datetime
         Datetime for start of processing.
+    skipped_images : list[tuple[str, str]]
+        List of tuples of skipped files and the reason for skipping.
     """
     if summary_config is not None:
         distribution_plots_message = str(summary_config["output_dir"])
@@ -1987,6 +1987,7 @@ def completion_message(
         f"  File Extension              : {config['file_ext']}\n"
         f"  Files Found                 : {len(img_files)}\n"
         f"  Successfully Processed^1    : {images_processed} ({(images_processed * 100) / len(img_files)}%)\n"
+        f"  Files Skipped               : {len(skipped_images)}\n"
         f"  Time taken                  : {datetime.fromtimestamp(elapsed.seconds, timezone.utc).strftime('%H:%M:%S')} (HH-MM-SS))\n"
         f"  All statistics              : {str(config['output_dir'])}/grain_statistics.csv\n"
         f"  Distribution Plots          : {distribution_plots_message}\n\n"

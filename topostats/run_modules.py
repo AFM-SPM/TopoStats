@@ -206,6 +206,24 @@ def process(args: argparse.Namespace | None = None) -> None:  # noqa: C901
     # Values are the individual image data dictionaries
     scan_data_dict = all_scan_data.img_dict
 
+    skipped_images: list[tuple[str, str]] = []
+    for filename, scan_data in scan_data_dict.items():
+        if config["maximum_pixel_to_nm_scaling"] is not None:
+            if scan_data.pixel_to_nm_scaling > config["maximum_pixel_to_nm_scaling"]:
+                LOGGER.warning(
+                    f"[{filename}] Skipping image as pixel to nm scaling ({scan_data.pixel_to_nm_scaling:.2f}) is "
+                    f"greater than maximum allowed ({config['maximum_pixel_to_nm_scaling']:.2f})."
+                )
+                skipped_images.append(
+                    (
+                        filename,
+                        f"Pixel to nm scaling {scan_data.pixel_to_nm_scaling:.2f} > "
+                        f"{config['maximum_pixel_to_nm_scaling']:.2f}",
+                    )
+                )
+    for filename, _reason in skipped_images:
+        scan_data_dict.pop(filename)
+
     with Pool(processes=config["cores"]) as pool:
         grain_stats_all = defaultdict()
         topostats_object_all: defaultdict[str, TopoStats] = defaultdict()
@@ -437,7 +455,14 @@ def process(args: argparse.Namespace | None = None) -> None:  # noqa: C901
         summary_config = None
 
     # Update config with plotting defaults for printing
-    completion_message(config, img_files, summary_config, images_processed, start_time=start_time)
+    completion_message(
+        config,
+        img_files,
+        summary_config,
+        images_processed,
+        start_time=start_time,
+        skipped_images=skipped_images,
+    )
 
 
 # WIP these will be added from args once the dictionary keys have been wrangled
