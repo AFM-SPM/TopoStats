@@ -185,9 +185,9 @@ def model_predict_pytorch(
         predicted_mask_torch = probabilities > confidence
 
         # debug save the predicted mask to a file
-        import matplotlib.pyplot as plt
+        # import matplotlib.pyplot as plt
 
-        plt.imsave("predicted_mask.png", predicted_mask_torch.cpu().numpy().squeeze(0).squeeze(0), cmap="gray")
+        # plt.imsave("predicted_mask.png", predicted_mask_torch.cpu().numpy().squeeze(0).squeeze(0), cmap="gray")
 
     # resize back to the original image size
     predicted_mask_torch = torch.nn.functional.interpolate(
