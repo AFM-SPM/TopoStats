@@ -832,6 +832,27 @@ class Endpoint(BaseModel):
         return f"Endpoint(id={self.id}, branch_id={self.branch_id}, coords={self.coords}, node_index={self.node_index})"
 
 
+class DSBEndpoint(BaseModel):
+    """Class for endpoint data structures."""
+
+    id: str
+    branch_id: int
+    coords: tuple[int, int]
+    node_index: None = None
+
+    @classmethod
+    def validate_branch_id(cls, v):
+        """Validate the branch_id."""
+        if not isinstance(v, int) or v < 2:
+            raise ValueError("branch_id must be an integer greater than 1")
+        return v
+
+    # string repr
+    def __str__(self) -> str:
+        """Return a string representation of the endpoint."""
+        return f"DSBEndpoint(id={self.id}, branch_id={self.branch_id}, coords={self.coords})"
+
+
 T = TypeVar("T")
 
 
@@ -1124,6 +1145,273 @@ def create_single_trace(  # noqa: C901
     return trace, total_cost
 
 
+def create_single_trace_with_defined_start_and_end(  # noqa: C901
+    vertex_suggestions_with_costs: dict[int, list[tuple[Endpoint | DSBEndpoint, Endpoint | DSBEndpoint, float]]],
+    all_endpoints: list[Endpoint | DSBEndpoint],
+    start_endpoint_id: str,
+    end_endpoint_id: str,
+) -> tuple[list[Endpoint | DSBEndpoint], float]:
+    """
+    Create a single Eulerian trace from a 2k-regular graph, using suggestions for which branches to pair.
+
+    Returns
+    -------
+    tuple[list[Endpoint | DSBEndpoint], float]
+        A list of Endpoint to Endpoint connections representing a single Eulerian trace, and the confidence cost
+        associated with the whole trace.
+    """
+    print(f"vertex_suggestions_with_costs: {vertex_suggestions_with_costs}")
+    all_endpoint_ids: set[str] = set()
+    for suggestions in vertex_suggestions_with_costs.values():
+        for in_endpoint, out_endpoint, _confidence in suggestions:
+            all_endpoint_ids.add(in_endpoint.id)
+            all_endpoint_ids.add(out_endpoint.id)
+    print(f"all_endpoint_ids: {all_endpoint_ids}")
+    # For each vertex, get the permutations of the suggestions with associated costs
+    # Dict of vertex_index -> list of pairing options with the total cost of that pairing option
+    vertex_permutations_with_costs: dict[int, list[tuple[list[tuple[str, str]], float]]] = {}
+    # Iterate over the vertexes and their suggestions to create pairing options and calculate costs
+    for vertex_index, suggestions in vertex_suggestions_with_costs.items():
+        all_endpoint_indexes: set[str] = set()
+        for in_endpoint, out_endpoint, _confidence in suggestions:
+            all_endpoint_indexes.add(in_endpoint.id)
+            all_endpoint_indexes.add(out_endpoint.id)
+        # Get all permutations of the possible connections for this vertex
+        all_pairing_options = list(get_all_pairing_lists_for_items(list(all_endpoint_indexes)))
+        print(
+            f"all pairing options for vertex {vertex_index} | all endpoints: {all_endpoint_indexes}: {all_pairing_options}"
+        )
+        # Associate costs with these pairings
+        all_pairing_options_with_costs: list[tuple[list[tuple[str, str]], float]] = (
+            []
+        )  # list of (pairing_option, cost) tuples
+        for pairing_option in all_pairing_options:
+            cost = 0
+            for in_endpoint, out_endpoint, confidence in suggestions:
+                in_endpoint_id = in_endpoint.id
+                out_endpoint_id = out_endpoint.id
+                if (in_endpoint_id, out_endpoint_id) not in pairing_option and (
+                    out_endpoint_id,
+                    in_endpoint_id,
+                ) not in pairing_option:
+                    cost += confidence  # Add the confidence score to the cost if this suggestion is not used
+            all_pairing_options_with_costs.append((pairing_option, cost))
+            print(f"| pairing option: {pairing_option} | cost: {cost}")
+        vertex_permutations_with_costs[vertex_index] = all_pairing_options_with_costs
+
+    for vertex_index, pairing_options_with_costs in vertex_permutations_with_costs.items():
+        print(f"vertex {vertex_index}")
+        for pairing_option, cost in pairing_options_with_costs:
+            print(f"| pairing option: {pairing_option} | cost: {cost}")
+
+    # So here we have a list of possible pairing options for each vertex with their costs.
+
+    # Now want to permute these globally across all vertices
+
+    print("==== global permutations ====")
+
+    # Create a simple mapping between vertex index and the pairing options with costs for that vertex - just
+    # for simplicity with handling the itertools product later on
+    vertex_pairing_options_with_costs: dict[int, list[tuple[int, float]]] = (
+        {}
+    )  # vertex_index -> list of (pairing_option_index, cost) tuples
+    for vertex_index, pairing_options_with_costs in vertex_permutations_with_costs.items():
+        vertex_pairing_options_with_costs[vertex_index] = []
+        # For each pairing option with cost, add that
+        for pairing_option_index, (_pairing_option, cost) in enumerate(pairing_options_with_costs):
+            vertex_pairing_options_with_costs[vertex_index].append((pairing_option_index, cost))
+
+    # print for debugging
+    # for vertex_index, pairing_options_with_costs in vertex_pairing_options_with_costs.items():
+    #     print(f"vertex {vertex_index}")
+    #     for pairing_option_index, cost in pairing_options_with_costs:
+    #         print(f"| pairing option index: {pairing_option_index} | cost: {cost}")
+
+    # Find the combination of pairing options across all vertices and their costs
+    # list of ({vertex_index: (pairing_option_index, cost)}, total_cost) tuples
+    global_all_vertex_pairing_options_with_costs = get_permutations_of_options_with_costs(
+        vertex_pairing_options_with_costs
+    )
+
+    # Sort the global pairing options by their total cost in ascending order
+    global_all_vertex_pairing_options_with_costs.sort(key=lambda x: x[1])
+
+    # print for debugging
+    # for global_pairing_option, total_cost in global_all_vertex_pairing_options_with_costs:
+    #     print(f"global pairing option: {global_pairing_option} | total cost: {total_cost}")
+    #     for vertex_index, (pairing_option_index, cost) in global_pairing_option.items():
+    #         print(f"| vertex {vertex_index} | pairing option index: {pairing_option_index} | cost: {cost}")
+
+    print("=== global pairing options with costs reconstruction ===")
+
+    # Iterate through the sorted global pairing options and find the first one that results in a single Eulerian trace
+
+    # Since we know where we want to start and end, even though the start and end might not be connected,
+    # we can consider them connected and drop any options where they are not connected. eg if endpoint 5_0 must be
+    # connected to 6_1, we can drop any global pairing option that does not contain either:
+    # (5_0, 6_1) or (6_1, 5_0).
+
+    print(
+        f" removing global pairing options that do not contain either ({start_endpoint_id}, {end_endpoint_id}) or ({end_endpoint_id}, {start_endpoint_id})"
+    )
+    mandatory_pairs = [(start_endpoint_id, end_endpoint_id), (end_endpoint_id, start_endpoint_id)]
+    for global_pairing_option, total_cost in global_all_vertex_pairing_options_with_costs:
+        # Check if one of the mandatory pairs is in the global pairing option
+        contains_mandatory_pair = False
+        for vertex_index, (pairing_option_index, _cost) in global_pairing_option.items():
+            pairing_option = vertex_permutations_with_costs[vertex_index][pairing_option_index][0]
+            print(f"checking pairing option: {pairing_option} for vertex {vertex_index}")
+            for mandatory_pair in mandatory_pairs:
+                if mandatory_pair in pairing_option:
+                    contains_mandatory_pair = True
+                    break
+            if contains_mandatory_pair:
+                break
+        if not contains_mandatory_pair:
+            print(
+                f"removing global pairing option: {global_pairing_option} | total cost: {total_cost} - does not contain mandatory pair"
+            )
+            global_all_vertex_pairing_options_with_costs.remove((global_pairing_option, total_cost))
+
+    print(f"remaining global pairing options: {len(global_all_vertex_pairing_options_with_costs)}")
+    for global_pairing_option, total_cost in global_all_vertex_pairing_options_with_costs:
+        print(f"global pairing option: {global_pairing_option} | total cost: {total_cost}")
+
+    found_single_cycle = False
+    for global_pairing_option, total_cost in global_all_vertex_pairing_options_with_costs:
+        print(f"global pairing option: {global_pairing_option} | total cost: {total_cost}")
+        # global pairing option is a dict of vertex_index -> (pairing_option_index, cost)
+        # for vertex_index, (pairing_option_index, cost) in global_pairing_option.items():
+        #     # Get the pairing option for this vertex
+        #     pairing_option = vertex_permutations_with_costs[vertex_index][pairing_option_index]
+        #     print(f"pairing option: {pairing_option} | cost: {cost}")
+        # Create cycles
+        cycles: list[list[str]] = []
+        current_cycle: list[str] = []
+        # Start at an endpoint, any endpoint - grab the first one from the endpoint set
+        first_endpoint_id = next(iter(all_endpoint_ids))
+        # Now follow the first endpoint through the global pairing option to create a cycle
+        visited_endpoint_ids: set[str] = set()
+        current_branch_start_endpoint_id = first_endpoint_id
+        print("finding cycles:")
+
+        while True:
+            # Check if we have already visited this endpoint, if so we have completed a cycle
+
+            if current_branch_start_endpoint_id in visited_endpoint_ids:
+                print(f"  completed a cycle with endpoint {current_branch_start_endpoint_id}")
+                # completed a cycle - don't add the current endpoint to the cycle since it is already in there
+                cycles.append(current_cycle)
+                unvisited_endpoint_ids = all_endpoint_ids - visited_endpoint_ids
+                print(f"  unvisited_endpoint_ids: {unvisited_endpoint_ids}")
+                # if all endpoints have been visited, break
+                if len(unvisited_endpoint_ids) == 0:
+                    print("  all endpoints have been visited, breaking")
+                    break
+                # Start a new cycle with an unvisited endpoint
+                current_branch_start_endpoint_id = unvisited_endpoint_ids.pop()
+                current_cycle = []
+                print(f"  starting new cycle with endpoint {current_branch_start_endpoint_id}")
+
+            print(f"  current branch_start_endpoint_id: {current_branch_start_endpoint_id}")
+            # Add the start endpoint
+            visited_endpoint_ids.add(current_branch_start_endpoint_id)
+            current_cycle.append(current_branch_start_endpoint_id)
+            # Get the corresponding endpoint, ie 5_0 if current is 5_1 or vice versa
+            if current_branch_start_endpoint_id.endswith("_0"):
+                current_branch_end_endpoint_id = current_branch_start_endpoint_id.replace("_0", "_1")
+            elif current_branch_start_endpoint_id.endswith("_1"):
+                current_branch_end_endpoint_id = current_branch_start_endpoint_id.replace("_1", "_0")
+            else:
+                raise ValueError(f"Invalid endpoint id: {current_branch_start_endpoint_id}")
+            print(f"  current branch_end_endpoint_id: {current_branch_end_endpoint_id}")
+
+            # Add the end endpoint
+            visited_endpoint_ids.add(current_branch_end_endpoint_id)
+            current_cycle.append(current_branch_end_endpoint_id)
+
+            print(f"  current cycle: {current_cycle}")
+
+            # Find out the next start endpoint to follow
+            # Get the node index for this endpoint
+            current_endpoint = next(
+                endpoint for endpoint in all_endpoints if endpoint.id == current_branch_end_endpoint_id
+            )
+            if isinstance(current_endpoint, DSBEndpoint):
+                # No node index, so jump to the other DSBEndpoint in the pair and continue
+                next_branch_start_endpoint_id = (
+                    end_endpoint_id if current_branch_end_endpoint_id == start_endpoint_id else start_endpoint_id
+                )
+            else:
+                current_node_index = current_endpoint.node_index
+                print(f"  current_node_index: {current_node_index}")
+                # Get the pairing option for this node
+                node_pairing_option_index, _cost = global_pairing_option[current_node_index]
+                pairing_option = vertex_permutations_with_costs[current_node_index][node_pairing_option_index][
+                    0
+                ]  # [0] to get the pairing option from the (pairing_option, cost) tuple
+                print(f" pairing_option: {pairing_option} | node_pairing_option_index: {node_pairing_option_index}")
+
+                # Get the corresponding endpoint for this endpoint in the pairing option
+                next_branch_start_endpoint_id = None
+                for endpoint_id_0, endpoint_id_1 in pairing_option:
+                    print(
+                        f"  checking pair: ({endpoint_id_0}, {endpoint_id_1}) for current_branch_end_endpoint_id: {current_branch_end_endpoint_id}"
+                    )
+                    if endpoint_id_0 == current_branch_end_endpoint_id:
+                        # Contains, and therefore choose the other
+                        next_branch_start_endpoint_id = endpoint_id_1
+                        break
+                    if endpoint_id_1 == current_branch_end_endpoint_id:
+                        # Contains, and therefore choose the other
+                        next_branch_start_endpoint_id = endpoint_id_0
+                        break
+                else:
+                    raise ValueError(
+                        f"Pairing option {pairing_option} does not contain endpoint "
+                        f"{current_branch_end_endpoint_id} - this should not happen, as the pairing option should "
+                        "contain all endpoints for this node"
+                    )
+
+            assert (
+                next_branch_start_endpoint_id is not None
+            ), f"Could not find a pair for endpoint {current_branch_end_endpoint_id}"
+            print(f"  next_branch_start_endpoint_id: {next_branch_start_endpoint_id}")
+
+            current_branch_start_endpoint_id = next_branch_start_endpoint_id
+
+        print("----")
+        if len(cycles) == 1:
+            print(
+                f"Found a single cycle with global pairing option: {global_pairing_option} | total cost: {total_cost}"
+            )
+            found_single_cycle = True
+            break
+
+        print(
+            f"Found {len(cycles)} cycles with global pairing option: {global_pairing_option} | total cost: {total_cost}"
+        )
+        # Try the next one
+
+    assert (
+        found_single_cycle
+    ), "Could not find a single cycle with any of the global pairing options - this should never happen"
+    print(f"cycles: {cycles}")
+
+    # Construct a list of Endpoint objects for the trace, rather than just indexes
+    trace: list[Endpoint | DSBEndpoint] = []
+    single_cycle = cycles[0]
+    # Iterate over the cycle and create a list of Endpoint objects for the trace
+    for endpoint_id in single_cycle:
+        endpoint = next(endpoint for endpoint in all_endpoints if endpoint.id == endpoint_id)
+        trace.append(endpoint)
+
+    assert isinstance(trace[0], DSBEndpoint), f"First endpoint in trace is not a DSBEndpoint: {trace[0]}"
+    assert isinstance(trace[-1], DSBEndpoint), f"Last endpoint in trace is not a DSBEndpoint: {trace[-1]}"
+
+    return trace, total_cost
+
+
 def ordered_tracing_new(  # noqa: C901
     grain_crop: GrainCrop,
     allow_odd_nodes: bool,
@@ -1136,7 +1424,23 @@ def ordered_tracing_new(  # noqa: C901
     # Check what kind of grain we have
     convolved_skeleton = convolve_skeleton(skeleton.astype(bool))
     num_endpoints = np.sum(convolved_skeleton == 2)
-    grain_type: Literal["fully_connected_even", "fully_connected_odd", "not_fully_connected", "open_loop", "linear"]
+    grain_type: Literal[
+        "fully_connected_even",
+        "fully_connected_odd",
+        "not_fully_connected_even",
+        "not_fully_connected_odd",
+        "open_loop",
+        "linear",
+    ]
+
+    # Check if all nodes have even numbers of braenches - makes it simpler
+    all_nodes_even_branches = True
+    for node_index, node in nodes.items():
+        assert node.unmatched_branch_stats is not None, f"Node {node_index} does not have branch_stats"
+        if len(node.unmatched_branch_stats) % 2 != 0:
+            all_nodes_even_branches = False
+            break
+
     if len(nodes) == 0:
         # No nodes, either open loop or linear
         # check if there are loose ends
@@ -1153,14 +1457,11 @@ def ordered_tracing_new(  # noqa: C901
 
     elif num_endpoints > 0:
         print(f"Grain skeleton has {num_endpoints} endpoints, so it is not a fully connected graph.")
-        grain_type = "not_fully_connected"
+        if all_nodes_even_branches:
+            grain_type = "not_fully_connected_even"
+        else:
+            grain_type = "not_fully_connected_odd"
     else:
-        all_nodes_even_branches = True
-        for node_index, node in nodes.items():
-            assert node.unmatched_branch_stats is not None, f"Node {node_index} does not have branch_stats"
-            if len(node.unmatched_branch_stats) % 2 != 0:
-                all_nodes_even_branches = False
-                break
         if all_nodes_even_branches:
             print("Grain skeleton has all nodes with even branches, so it is a fully connected graph.")
             grain_type = "fully_connected_even"
@@ -1250,14 +1551,14 @@ def ordered_tracing_new(  # noqa: C901
         branch_image = np.where(labelled_grain_branches_image_with_nodes == 1, 1, 0)
         # Get the endpoints of the branch by convolving the branch
         convolved_branch = convolve_skeleton(branch_image.astype(bool))
-        endpoints_coords = np.argwhere(convolved_branch == 1)
+        branch_endpoints_coords = np.argwhere(convolved_branch == 1)
         assert (
-            len(endpoints_coords) == 2
-        ), f"Branch 1 does not have exactly 2 endpoints, this should not happen: {endpoints_coords}"
-        trace: list[tuple[int, int]] = [tuple(endpoints_coords[0]), tuple(endpoints_coords[1])]
+            len(branch_endpoints_coords) == 2
+        ), f"Branch 1 does not have exactly 2 endpoints, this should not happen: {branch_endpoints_coords}"
+        trace: list[tuple[int, int]] = [tuple(branch_endpoints_coords[0]), tuple(branch_endpoints_coords[1])]
         # Now trace from one endpoint to the other
-        current_coord = endpoints_coords[0]
-        next_coord = endpoints_coords[1]
+        current_coord = branch_endpoints_coords[0]
+        next_coord = branch_endpoints_coords[1]
         # set the pixel to 0 so we don't revisit it
         branch_image[next_coord[0], next_coord[1]] = 0
         while True:
@@ -1301,12 +1602,12 @@ def ordered_tracing_new(  # noqa: C901
             # Find the endpoints of the branch by convolving the branch
             branch_mask = np.where(labelled_grain_branches_image_with_nodes == branch_id, 1, 0)
             convolved_branch = convolve_skeleton(branch_mask.astype(bool))
-            endpoints_coords = np.argwhere(convolved_branch == 2)
+            branch_endpoints_coords = np.argwhere(convolved_branch == 2)
             assert (
-                len(endpoints_coords) == 2
-            ), f"Branch {branch_id} does not have exactly 2 endpoints, this should not happen: {endpoints_coords}"
+                len(branch_endpoints_coords) == 2
+            ), f"Branch {branch_id} does not have exactly 2 endpoints, this should not happen: {branch_endpoints_coords}"
             # Find which node the endpoints are touching
-            for endpoint_index, endpoint_coord in enumerate(endpoints_coords):
+            for endpoint_index, endpoint_coord in enumerate(branch_endpoints_coords):
                 node_indices: list[int] = []
                 endpoint_id = f"{branch_id}_{endpoint_index}"
                 # Get the nodes connected to this endpoint
@@ -1492,9 +1793,153 @@ def ordered_tracing_new(  # noqa: C901
         # check that branch for being too thick, and if it is, split that branch into two branches.
 
         raise NotImplementedError("Attempted fix for fully connected graphs with odd nodes is not implemented yet.")
-    elif grain_type == "not_fully_connected":
+    elif grain_type == "not_fully_connected_even":
+
+        # if there are two endpoints - then this is possibly a DSB, need to check if they are distant
+        num_endpoints = np.sum(convolved_skeleton == 2)
+        if num_endpoints == 2:
+            global_endpoint_coords = np.argwhere(convolved_skeleton == 2)
+            endpoint_distance = (
+                np.linalg.norm(global_endpoint_coords[0] - global_endpoint_coords[1]) * grain_crop.pixel_to_nm_scaling
+            )
+            if endpoint_distance > 30:
+                # consider this a DSB - trace from one end  to the other, using the same method for traversing crossings
+                # as for fully connected graphs
+                print("Tracing method: DSB")
+                endpoints: list[Endpoint | DSBEndpoint] = []
+                dsb_connection = []
+                for branch_id in np.unique(labelled_grain_branches_image_with_nodes):
+                    if branch_id == 0 or branch_id == -1:  # Skip background and node pixels
+                        continue
+                    # Find the endpoints of the branch by convolving the branch
+                    branch_mask = np.where(labelled_grain_branches_image_with_nodes == branch_id, 1, 0)
+                    convolved_branch = convolve_skeleton(branch_mask.astype(bool))
+                    branch_endpoints_coords = np.argwhere(convolved_branch == 2)
+                    assert (
+                        len(branch_endpoints_coords) == 2
+                    ), f"Branch {branch_id} does not have exactly 2 endpoints, this should not happen: {branch_endpoints_coords}"
+                    # Find which node the endpoints are touching
+                    for endpoint_index, endpoint_coord in enumerate(branch_endpoints_coords):
+                        node_indices: list[int] = []
+                        endpoint_id = f"{branch_id}_{endpoint_index}"
+                        # Get the nodes connected to this endpoint
+                        for node_index, node in nodes.items():
+                            node_confidence = node.confidence
+                            if node_confidence is None:
+                                node_confidence = 0
+                            assert node.node_coords is not None, f"Node {node_index} does not have node_coords"
+                            endpoint_neighbour_pixels = [
+                                (endpoint_coord[0] + dy, endpoint_coord[1] + dx)
+                                for dy in [-1, 0, 1]
+                                for dx in [-1, 0, 1]
+                            ]
+                            # Check if any of the endpoint neighbour pixels are in the node coords
+                            if any(
+                                np.all(np.array_equal(np.array(node_coord), np.array(neighbour_pixel)))
+                                for node_coord in node.node_coords
+                                for neighbour_pixel in endpoint_neighbour_pixels
+                            ):
+                                node_indices.append(node_index)
+                        # Now here, one of the endpoints of each of the disconnected branches will not be connected to
+                        # a node, so we can permit this.
+                        if endpoint_coord in global_endpoint_coords:
+                            # This is one of the two endpoints of the DSB, so it will not be connected to a node and this is okay.
+                            # Make a note of it.
+                            dsb_connection.append(endpoint_id)
+                            endpoints.append(
+                                DSBEndpoint(
+                                    id=endpoint_id,
+                                    branch_id=branch_id,
+                                    coords=(endpoint_coord[0], endpoint_coord[1]),
+                                )
+                            )
+                        else:
+                            assert (
+                                len(node_indices) == 1
+                            ), f"endpoint {endpoint_id} of branch {branch_id} is not connected to exactly 1 node: {node_indices}"
+                            endpoints.append(
+                                Endpoint(
+                                    id=endpoint_id,
+                                    branch_id=branch_id,
+                                    coords=(endpoint_coord[0], endpoint_coord[1]),
+                                    node_index=node_indices[0],
+                                )
+                            )
+                    # check that we have exactly 2 endpoints for the DSB
+                assert len(dsb_connection) == 2, f"DSB connection does not have exactly 2 endpoints: {dsb_connection}"
+
+                # Create suggestions for each node, dictating which branches to pair together
+                print("| creating pairing suggestions")
+                # node_index -> [(endpoint1, endpoint2, confidence), ...]
+                endpoint_connection_suggestions: dict[
+                    int, list[tuple[Endpoint | DSBEndpoint, Endpoint | DSBEndpoint, float]]
+                ] = {}
+                for node_index, node in nodes.items():
+                    node_pairing_suggestions: list[tuple[Endpoint | DSBEndpoint, Endpoint | DSBEndpoint, float]] = []
+                    node_confidence = node.confidence
+                    if node_confidence is None:
+                        node_confidence = 0
+                    node_branch_stats = node.branch_stats
+                    assert node_branch_stats is not None, f"Node {node_index} does not have branch_stats"
+                    for node_branch_pair_data in node_branch_stats.values():
+                        branch_pair_coords = node_branch_pair_data.ordered_coords
+                        node_coords = node.node_coords
+                        assert node_coords is not None
+                        node_image = np.zeros_like(labelled_grain_branches_image_with_nodes)
+                        for node_coord in node_coords:
+                            node_image[node_coord[0], node_coord[1]] = 1
+                        assert (
+                            branch_pair_coords is not None
+                        ), f"Node {node_index} branch pair does not have ordered_coords"
+                        # Get the indexes of the branches in the pair
+                        endpoint_pair: list[Endpoint | DSBEndpoint] = []
+                        for branch_pair_coord in branch_pair_coords:
+                            # Skip if the coord corresponds to a node pixel
+                            if (
+                                labelled_grain_branches_image_with_nodes[branch_pair_coord[0], branch_pair_coord[1]]
+                                == -1
+                            ):
+                                continue
+                            # Check if an endpoint
+                            for endpoint in endpoints:
+                                if endpoint.coords == (branch_pair_coord[0], branch_pair_coord[1]):
+                                    # check if it's at either end of the branch pair
+                                    branch_pair_start = branch_pair_coords[0]
+                                    branch_pair_end = branch_pair_coords[-1]
+                                    if endpoint.coords == (
+                                        branch_pair_start[0],
+                                        branch_pair_start[1],
+                                    ) or endpoint.coords == (
+                                        branch_pair_end[0],
+                                        branch_pair_end[1],
+                                    ):
+                                        # this endpoint is at the extreme ends of the branch pair coords, and so is not part of the crossing in question.
+                                        break
+                                    endpoint_pair.append(endpoint)
+                                    break
+                        assert len(endpoint_pair) == 2, (
+                            f"Branch pair coordinates {branch_pair_coords} do not"
+                            f"correspond to exactly 2 endpoints: {endpoint_pair}"
+                        )
+                        node_pairing_suggestions.append(
+                            (endpoint_pair[0], endpoint_pair[1], float(np.round(node_confidence, 3)))
+                        )
+                    endpoint_connection_suggestions[node_index] = node_pairing_suggestions
+
+                # Route through the endpoints and nodes to create a single trace - since it's an even graph,
+                # this will be possible.
+                endpoint_connections, total_cost = create_single_trace_with_defined_start_and_end(
+                    vertex_suggestions_with_costs=endpoint_connection_suggestions,
+                    all_endpoints=endpoints,
+                    start_endpoint_id=dsb_connection[0],
+                    end_endpoint_id=dsb_connection[1],
+                )
+
         print("Tracing method: Not fully connected")
-        raise NotImplementedError("Tracing for not fully connected graphs is not implemented yet.")
+        raise NotImplementedError("Tracing for not fully connected even graphs is not implemented yet.")
+    elif grain_type == "not_fully_connected_odd":
+        print("Tracing method: Not fully connected odd")
+        raise NotImplementedError("Tracing for not fully connected graphs with odd nodes is not implemented yet.")
     else:
         raise ValueError(f"Unknown grain type: {grain_type}")
 
