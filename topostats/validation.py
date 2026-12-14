@@ -620,6 +620,12 @@ DEFAULT_CONFIG_SCHEMA = Schema(
                 Or(float, int),
                 Or(float, int),
             ],
+            "curvature_defects": bool,
+            "curvature_defect_marker_size": Or(int, float),
+            "curvature_defect_marker_color": str,
+            "height_defects": bool,
+            "height_defect_marker_size": Or(int, float),
+            "height_defect_marker_color": str,
             "figsize": [Or(int, float), Or(int, float)],
             "linewidth": Or(int, float),
             "title": Or(

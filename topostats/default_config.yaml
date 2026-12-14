@@ -184,6 +184,12 @@ grain_zoom_ins:
   linemode: "curvature" # Options : "smoothed_trace", "curvature", "none"
   curvature_norm_bounds: [-0.1, 0.1]
   turn_in_distance_norm_bounds_deg: [0.0, 100.0]
+  curvature_defects: false
+  curvature_defect_marker_size: 10
+  curvature_defect_marker_color: "magenta" # be careful that this is a matplotlib colour name or hex code
+  height_defects: false
+  height_defect_marker_size: 10
+  height_defect_marker_color: "cyan" # be careful that this is a matplotlib colour name or hex code
   figsize: [10, 10]
   linewidth: 1.0
   title: null # Leave null for the default title.

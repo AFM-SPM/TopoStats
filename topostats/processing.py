@@ -1100,6 +1100,7 @@ def run_defect_stats(
     """Run defect stats."""
     if defects_config["run"]:
         defects_config.pop("run")
+        LOGGER.info(f"[{topostats_object.filename}] : *** Defect Stats ***")
         find_height_defects(
             topostats_object=topostats_object,
             height_defect_method=defects_config["height_defect_method"],
@@ -1169,6 +1170,12 @@ def plot_grains(
                 save_path=save_path,
                 show=False,
                 title=title,
+                curvature_defects=grain_zoom_in_config["curvature_defects"],
+                curvature_defect_marker_size=grain_zoom_in_config["curvature_defect_marker_size"],
+                curvature_defect_marker_color=grain_zoom_in_config["curvature_defect_marker_color"],
+                height_defects=grain_zoom_in_config["height_defects"],
+                height_defect_marker_size=grain_zoom_in_config["height_defect_marker_size"],
+                height_defect_marker_color=grain_zoom_in_config["height_defect_marker_color"],
             )
 
 

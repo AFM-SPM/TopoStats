@@ -910,6 +910,12 @@ class GrainCrop:
         mask_alpha: float = 0.3,
         linemode: Literal["smoothed_trace", "curvature", "turn_in_distance_deg", "none"] = "none",
         linewidth: float = 1.0,
+        curvature_defects: bool = False,
+        curvature_defect_marker_size: float = 10.0,
+        curvature_defect_marker_color: str = "magenta",
+        height_defects: bool = False,
+        height_defect_marker_size: float = 10.0,
+        height_defect_marker_color: str = "cyan",
         save_path: Path | None = None,
         figsize: tuple[float, float] = (10, 10),
         show: bool = False,
@@ -1010,6 +1016,36 @@ class GrainCrop:
                                     color=colour,
                                     linewidth=linewidth,
                                 )
+        if height_defects:
+            for molecule_number, molecule in self.molecules.items():
+                if molecule.height_defect_data is not None:
+                    for defect_or_gap in molecule.height_defect_data.ordered_defects_and_gaps.defect_gap_list:
+                        if isinstance(defect_or_gap, Defect):
+                            defect = defect_or_gap
+                            trace_coords_px = molecule.spline_coords_px
+                            defect_coords_px = trace_coords_px[defect.start_index : defect.end_index + 1]
+                            ax.scatter(
+                                defect_coords_px[:, 1],
+                                defect_coords_px[:, 0],
+                                color=height_defect_marker_color,
+                                s=height_defect_marker_size,
+                                label=f"Height Defect {molecule_number}",
+                            )
+        if curvature_defects:
+            for molecule_number, molecule in self.molecules.items():
+                if molecule.curvature_defect_data is not None:
+                    for defect_or_gap in molecule.curvature_defect_data.ordered_defects_and_gaps.defect_gap_list:
+                        if isinstance(defect_or_gap, Defect):
+                            defect = defect_or_gap
+                            trace_coords_px = molecule.spline_coords_px
+                            defect_coords_px = trace_coords_px[defect.start_index : defect.end_index + 1]
+                            ax.scatter(
+                                defect_coords_px[:, 1],
+                                defect_coords_px[:, 0],
+                                color=curvature_defect_marker_color,
+                                s=curvature_defect_marker_size,
+                                label=f"Curvature Defect {molecule_number}",
+                            )
 
         ax.xaxis.set_major_formatter(FuncFormatter(tick_px_to_nm_formatter))
         ax.set_xlabel("nm")
