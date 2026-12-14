@@ -1566,9 +1566,8 @@ def process_scan(  # noqa: C901
         else:
             grain_stats_df = None
     else:
-        LOGGER.warning(f"[{topostats_object.filename}] : No statistics to return.")
+        LOGGER.warning(f"[{topostats_object.filename}] : No grain statistics to return.")
         grain_stats_df = None
-        image_stats_df = None
         disordered_tracing_df = None
         matched_branch_df = None
         molecule_stats_df = None
