@@ -271,11 +271,12 @@ def process(args: argparse.Namespace | None = None) -> None:  # noqa: C901
             num_passed_qa = 0
             num_failed_qa = 0
             for _filename, topostats_object in topostats_object_all.items():
-                for _graincrop_id, grain_crop in topostats_object.require_grain_crops().items():
-                    if grain_crop.grain_qa_result.status == "pass":
-                        num_passed_qa += 1
-                    else:
-                        num_failed_qa += 1
+                if topostats_object.grain_crops is not None:  # it can be None for images with no grains detected
+                    for _graincrop_id, grain_crop in topostats_object.grain_crops.items():
+                        if grain_crop.grain_qa_result.status == "pass":
+                            num_passed_qa += 1
+                        else:
+                            num_failed_qa += 1
 
             date = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
             qa_text = ""
