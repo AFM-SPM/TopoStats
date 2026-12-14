@@ -298,12 +298,11 @@ def process(args: argparse.Namespace | None = None) -> None:  # noqa: C901
             )
             LOGGER.info(f"Saved grain stats to : {config['output_dir']}/grain_statistics.csv.")
     else:
-        images_processed = 0
         LOGGER.warning("There are no grainstats statistics to write to CSV.")
 
     # Optional output files
     if output_full_stats:
-        if branch_stats_all:
+        if len(branch_stats_all) > 0:
             # Matched branch statistics
             try:
                 branch_stats_all = pd.concat(branch_stats_all.values())
@@ -321,7 +320,7 @@ def process(args: argparse.Namespace | None = None) -> None:  # noqa: C901
         else:
             LOGGER.warning("There are no matched branch statistics to write to CSV.")
         # Disordered trace statistics
-        if disordered_tracing_all is not None:
+        if len(disordered_tracing_all) > 0:
             try:
                 disordered_tracing_all = pd.concat(disordered_tracing_all.values())
             except ValueError as error:
@@ -340,7 +339,7 @@ def process(args: argparse.Namespace | None = None) -> None:  # noqa: C901
             LOGGER.warning("There are no disordered tracing statistics to write to CSV.")
 
         # Molecule statistics
-        if molecule_stats_all is not None:
+        if len(molecule_stats_all) > 0:
             molecule_stats_all_df = pd.concat(molecule_stats_all.values())
             if isinstance(molecule_stats_all_df, pd.DataFrame) and not molecule_stats_all_df.isna().values.all():
                 molecule_stats_all = write_csv(
@@ -379,7 +378,10 @@ def process(args: argparse.Namespace | None = None) -> None:  # noqa: C901
     # Write config to file
     config["plotting"].pop("plot_dict")
     write_yaml(config, output_dir=config["output_dir"])
-    images_processed = len(grain_stats_all["image"].unique())
+    if len(grain_stats_all) > 0:
+        images_processed = len(grain_stats_all["image"].unique())
+    else:
+        images_processed = 0
     LOGGER.debug(f"Images processed : {images_processed}")
 
     # Summary Statistics and Plots
