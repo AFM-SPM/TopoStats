@@ -1251,31 +1251,33 @@ def create_single_trace_with_defined_start_and_end(  # noqa: C901
     # connected to 6_1, we can drop any global pairing option that does not contain either:
     # (5_0, 6_1) or (6_1, 5_0).
 
-    print(
-        f" removing global pairing options that do not contain either ({start_endpoint_id}, {end_endpoint_id}) or ({end_endpoint_id}, {start_endpoint_id})"
-    )
-    mandatory_pairs = [(start_endpoint_id, end_endpoint_id), (end_endpoint_id, start_endpoint_id)]
-    for global_pairing_option, total_cost in global_all_vertex_pairing_options_with_costs:
-        # Check if one of the mandatory pairs is in the global pairing option
-        contains_mandatory_pair = False
-        for vertex_index, (pairing_option_index, _cost) in global_pairing_option.items():
-            pairing_option = vertex_permutations_with_costs[vertex_index][pairing_option_index][0]
-            print(f"checking pairing option: {pairing_option} for vertex {vertex_index}")
-            for mandatory_pair in mandatory_pairs:
-                if mandatory_pair in pairing_option:
-                    contains_mandatory_pair = True
-                    break
-            if contains_mandatory_pair:
-                break
-        if not contains_mandatory_pair:
-            print(
-                f"removing global pairing option: {global_pairing_option} | total cost: {total_cost} - does not contain mandatory pair"
-            )
-            global_all_vertex_pairing_options_with_costs.remove((global_pairing_option, total_cost))
+    # don't need to do this if I have already added a "node" with just two branches for the DSB - it can't be
+    # disconnected and permuted so it's safe.
+    # print(
+    #     f" removing global pairing options that do not contain either ({start_endpoint_id}, {end_endpoint_id}) or ({end_endpoint_id}, {start_endpoint_id})"
+    # )
+    # mandatory_pairs = [(start_endpoint_id, end_endpoint_id), (end_endpoint_id, start_endpoint_id)]
+    # for global_pairing_option, total_cost in global_all_vertex_pairing_options_with_costs:
+    #     # Check if one of the mandatory pairs is in the global pairing option
+    #     contains_mandatory_pair = False
+    #     for vertex_index, (pairing_option_index, _cost) in global_pairing_option.items():
+    #         pairing_option = vertex_permutations_with_costs[vertex_index][pairing_option_index][0]
+    #         print(f"checking pairing option: {pairing_option} for vertex {vertex_index}")
+    #         for mandatory_pair in mandatory_pairs:
+    #             if mandatory_pair in pairing_option:
+    #                 contains_mandatory_pair = True
+    #                 break
+    #         if contains_mandatory_pair:
+    #             break
+    #     if not contains_mandatory_pair:
+    #         print(
+    #             f"removing global pairing option: {global_pairing_option} | total cost: {total_cost} - does not contain mandatory pair"
+    #         )
+    #         global_all_vertex_pairing_options_with_costs.remove((global_pairing_option, total_cost))
 
-    print(f"remaining global pairing options: {len(global_all_vertex_pairing_options_with_costs)}")
-    for global_pairing_option, total_cost in global_all_vertex_pairing_options_with_costs:
-        print(f"global pairing option: {global_pairing_option} | total cost: {total_cost}")
+    # print(f"remaining global pairing options: {len(global_all_vertex_pairing_options_with_costs)}")
+    # for global_pairing_option, total_cost in global_all_vertex_pairing_options_with_costs:
+    #     print(f"global pairing option: {global_pairing_option} | total cost: {total_cost}")
 
     found_single_cycle = False
     for global_pairing_option, total_cost in global_all_vertex_pairing_options_with_costs:
@@ -1405,6 +1407,12 @@ def create_single_trace_with_defined_start_and_end(  # noqa: C901
     for endpoint_id in single_cycle:
         endpoint = next(endpoint for endpoint in all_endpoints if endpoint.id == endpoint_id)
         trace.append(endpoint)
+
+    # Rotate the list until the start_endpoint_id is at the front and the end_endpoint_id is at the back
+    while (trace[0].id != start_endpoint_id or trace[-1].id != end_endpoint_id) and (
+        trace[0].id != end_endpoint_id or trace[-1].id != start_endpoint_id
+    ):
+        trace.append(trace.pop(0))
 
     assert isinstance(trace[0], DSBEndpoint), f"First endpoint in trace is not a DSBEndpoint: {trace[0]}"
     assert isinstance(trace[-1], DSBEndpoint), f"Last endpoint in trace is not a DSBEndpoint: {trace[-1]}"
@@ -1925,6 +1933,16 @@ def ordered_tracing_new(  # noqa: C901
                             (endpoint_pair[0], endpoint_pair[1], float(np.round(node_confidence, 3)))
                         )
                     endpoint_connection_suggestions[node_index] = node_pairing_suggestions
+
+                # Add the DSB connection to the suggestions as a vertex, but with only two branches so it can
+                # only be paired together like that
+                endpoint_connection_suggestions[max(endpoint_connection_suggestions.keys()) + 1] = [
+                    (
+                        endpoints[next(i for i, endpoint in enumerate(endpoints) if endpoint.id == dsb_connection[0])],
+                        endpoints[next(i for i, endpoint in enumerate(endpoints) if endpoint.id == dsb_connection[1])],
+                        0.0,
+                    )
+                ]
 
                 # Route through the endpoints and nodes to create a single trace - since it's an even graph,
                 # this will be possible.
