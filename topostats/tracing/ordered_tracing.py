@@ -1953,6 +1953,97 @@ def ordered_tracing_new(  # noqa: C901
                     end_endpoint_id=dsb_connection[1],
                 )
 
+                # Trace the DSB path, but do not connect the first and last points.
+
+                trace: list[tuple[int, int]] = []
+                initial_endpoint = endpoint_connections[0]
+                branch_start_endpoint = endpoint_connections.pop(0)
+                final_endpoint = False
+                print("| tracing through the endpoints and nodes to make a full trace")
+                while True:
+                    # Add the current endpoint to the trace
+                    trace.append((branch_start_endpoint.coords[0], branch_start_endpoint.coords[1]))
+                    branch_end_endpoint = endpoint_connections.pop(0)
+                    # Check that the two endpoints are of the same branch
+                    assert (
+                        branch_start_endpoint.branch_id == branch_end_endpoint.branch_id
+                    ), f"Endpoints {branch_start_endpoint} and {branch_end_endpoint} are not of the same branch"
+
+                    current_branch_id = branch_start_endpoint.branch_id
+
+                    # Trace the branch from current endpoint to next endpoint
+                    branch_mask = np.where(labelled_grain_branches_image_with_nodes == current_branch_id, 1, 0)
+                    branch_start_endpoint_coords = branch_start_endpoint.coords
+                    branch_end_endpoint_coords = branch_end_endpoint.coords
+                    # Get the coordinates of the branch pixels
+                    # Order the branch coords by pathfinding from start to end endpoint
+                    branch_pathfinding_weights = np.invert(
+                        branch_mask.astype(bool)
+                    )  # Invert the branch mask to create weights for pathfinding
+                    branch_pathfinding_weights = np.where(
+                        branch_pathfinding_weights == 0, 1, 1000000
+                    )  # Set weights: 1 for branch pixels, high for others
+                    branch_route, _cost = route_through_array(
+                        branch_pathfinding_weights, branch_start_endpoint_coords, branch_end_endpoint_coords
+                    )
+                    # Check if the branch starts or ends with the current endpoint, if it ends with it, flip it
+                    branch_coords = np.array(branch_route)
+                    branch_end_coords = branch_coords[-1]
+                    if (
+                        branch_end_coords[0] == branch_start_endpoint_coords[0]
+                        and branch_end_coords[1] == branch_start_endpoint_coords[1]
+                    ):
+                        branch_coords = np.flip(branch_coords, axis=0)
+
+                    # Add the branch coordinates to the trace
+                    for branch_coord in branch_coords:
+                        trace.append((branch_coord[0], branch_coord[1]))
+
+                    # Add the branch end endpoint to the trace
+                    trace.append((branch_end_endpoint_coords[0], branch_end_endpoint_coords[1]))
+
+                    # Get the node index for the next endpoint
+                    connected_node_index = branch_end_endpoint.node_index
+
+                    # Get the next endpoint to connect to
+                    if len(endpoint_connections) == 0:
+                        # This is the final endpoint to traverse, so we get the initial endpoint instead
+                        next_branch_start_endpoint = initial_endpoint
+                        final_endpoint = True
+                    else:
+                        # This is not the final endpoint to traverse, so get the next endpoint to connect to from the
+                        # list of endpoint connections
+                        next_branch_start_endpoint = endpoint_connections.pop(0)
+
+                    # Trace through the node to the next endpoint
+                    node_mask = np.zeros_like(labelled_grain_branches_image_with_nodes)
+                    node = nodes[connected_node_index]
+                    assert node.node_coords is not None, "Node coordinates are None"
+                    for node_coord in node.node_coords:
+                        node_mask[node_coord[0], node_coord[1]] = 1
+
+                    # Trace the node from the current endpoint to the next endpoint
+                    pathfinding_weights = np.invert(
+                        node_mask.astype(bool)
+                    )  # Invert the node mask to create weights for pathfinding
+                    pathfinding_weights = np.where(
+                        pathfinding_weights == 0, 1, 1000000
+                    )  # Set weights: 1 for node pixels, high for others
+                    route, _cost = route_through_array(
+                        pathfinding_weights, branch_end_endpoint_coords, next_branch_start_endpoint.coords
+                    )
+
+                    # Add the route coordinates to the trace
+                    for route_coord in route:
+                        trace.append((route_coord[0], route_coord[1]))
+
+                    if final_endpoint:
+                        # We are done, having traversed through a node to reach the initial endpoint again
+                        break
+
+                    # Set the next branch start endpoint as the current branch start endpoint for the next iteration
+                    branch_start_endpoint = next_branch_start_endpoint
+
         print("Tracing method: Not fully connected")
         raise NotImplementedError("Tracing for not fully connected even graphs is not implemented yet.")
     elif grain_type == "not_fully_connected_odd":
