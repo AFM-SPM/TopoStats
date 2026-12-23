@@ -271,6 +271,8 @@ def process(args: argparse.Namespace | None = None) -> None:  # noqa: C901
             num_passed_qa = 0
             num_failed_qa = 0
             for _filename, topostats_object in topostats_object_all.items():
+                if topostats_object.grain_crops is None:
+                    continue
                 for _graincrop_id, grain_crop in topostats_object.require_grain_crops().items():
                     if grain_crop.grain_qa_result.status == "pass":
                         num_passed_qa += 1
